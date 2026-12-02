@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pick the ones you'd want</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --paper: #f3f6f4; --ink: #182f36; --note: #53686e; --grid: #c8d4d4; --card: #ffffff; --accent: #ac471f;
+    /* where an idea came from (checked on --paper: all pairs apart under colour-blindness, 3:1 contrast) */
+    --s-b: #8aa0a5; --s-p: #8aa0a5; --s-g: #00a07f; --s-m: #6a4ce2; --s-f: #e0601f;
+    --band-early: #e4ebe9; --band-middle: #d9e2e0; --band-late: #cdd8d6; --band-after: #f6e6dc;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.45 Helvetica, Arial, sans-serif; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 18px 16px 28px; }
+  .fake { background: #fff4c2; border: 1px solid #e3c84a; padding: 6px 10px; font-size: 13px; margin-bottom: 12px; }
+  .kicker { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--note); }
+  .brief { font-size: 19px; font-style: italic; margin: 4px 0 12px; }
+  .ask { font-size: 17px; font-weight: bold; margin: 10px 0 2px; }
+  .sub { color: var(--note); font-size: 14px; margin-bottom: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 600px) { .grid { grid-template-columns: repeat(2, 1fr); gap: 8px; } }
+  .card { background: var(--card); border: 1.5px solid var(--grid); border-radius: 8px; overflow: hidden; cursor: pointer; position: relative;
+    text-align: left; padding: 0; font: inherit; color: inherit; display: flex; flex-direction: column; }
+  .card:hover { border-color: var(--note); }
+  .card:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .card img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #fff; display: block; border-bottom: 1px solid var(--grid); }
+  .card .t { font-weight: bold; font-size: 14.5px; padding: 8px 10px 2px; line-height: 1.25; }
+  .card .x { font-size: 13px; color: var(--note); padding: 2px 10px 10px; line-height: 1.4; }
+  .card.top { border-color: var(--ink); border-width: 2.5px; }
+  .card.bottom { border-color: var(--note); border-style: dashed; border-width: 2.5px; }
+  .card.bottom img { opacity: .45; }
+  .card.locked { cursor: default; opacity: .55; }
+  .badge { position: absolute; top: 8px; left: 8px; width: 32px; height: 32px; border-radius: 50%; background: var(--ink); color: #fff;
+    font-weight: bold; font-size: 17px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px #fff; }
+  .badge.no { background: var(--note); font-size: 20px; }
+  .tray { margin-top: 18px; padding: 12px; border: 1.5px solid var(--grid); border-radius: 8px; background: var(--card); }
+  .tray h3 { margin: 0 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--note); }
+  .slots { display: flex; flex-direction: column; gap: 6px; }
+  .slot { display: flex; align-items: center; gap: 10px; padding: 6px; border: 1.5px dashed var(--grid); border-radius: 6px; min-height: 52px; background: var(--paper); touch-action: none; }
+  .slot.full { border-style: solid; border-color: var(--grid); background: #fff; cursor: grab; }
+  .slot.dragging { box-shadow: 0 6px 18px rgba(0,0,0,.18); position: relative; z-index: 2; cursor: grabbing; }
+  .slot .n { width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #fff; font-weight: bold; display: flex; align-items: center; justify-content: center; flex: none; }
+  .slot.empty .n { background: var(--grid); }
+  .slot img { width: 52px; height: 39px; object-fit: contain; background: #fff; border: 1px solid var(--grid); border-radius: 3px; flex: none; }
+  .slot .st { flex: 1; font-size: 14px; }
+  .slot .mv { display: flex; gap: 4px; }
+  .slot .mv button, .linkbtn { border: 1px solid var(--grid); background: #fff; border-radius: 4px; cursor: pointer; font: inherit; font-size: 13px; padding: 2px 8px; color: var(--ink); }
+  .actions { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+  .primary { background: var(--ink); color: #fff; border: 0; border-radius: 6px; padding: 10px 18px; font: inherit; font-weight: bold; cursor: pointer; }
+  .primary:disabled { background: var(--grid); color: var(--note); cursor: default; }
+  .secondary { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); border-radius: 6px; padding: 9px 16px; font: inherit; cursor: pointer; }
+  .hint { color: var(--note); font-size: 13px; }
+  /* the reveal */
+  .reveal h2 { font-size: 20px; margin: 18px 0 6px; }
+  .chart { background: #fff; border: 1.5px solid var(--grid); border-radius: 8px; padding: 8px; }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .chart text { font-family: Helvetica, Arial, sans-serif; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--note); margin: 8px 2px 0; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; margin-right: 5px; }
+  .picks { display: grid; gap: 10px; margin-top: 12px; }
+  .pick { display: flex; gap: 12px; align-items: flex-start; background: #fff; border: 1.5px solid var(--grid); border-radius: 8px; padding: 10px; }
+  .pick img { width: 96px; height: 72px; object-fit: contain; border: 1px solid var(--grid); border-radius: 4px; background: #fff; flex: none; }
+  .pick .n { width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: #fff; font-weight: bold; display: flex; align-items: center; justify-content: center; flex: none; }
+  .pick .n.no { background: var(--note); }
+  .pick b { display: block; }
+  .pick .why { color: var(--note); font-size: 14px; }
+  .crowd { margin-top: 10px; }
+  .crowd table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .crowd td { padding: 6px 8px 6px 0; vertical-align: middle; }
+  .crowd td:first-child { width: 150px; }
+  .crowd td.v { width: 64px; text-align: right; color: var(--note); }
+  .bar { height: 14px; border-radius: 3px; background: var(--ink); min-width: 2px; }
+  .bar.no { background: var(--note); opacity: .55; }
+  .small { font-size: 13px; color: var(--note); }
+  /* on its own page (not in an iframe): a bar pinned to the bottom with the picks so far and the button, so nobody has
+     to scroll past twelve cards to save */
+  body.solo .wrap { padding-bottom: 96px; }
+  .pinbar { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,.97); border-top: 1.5px solid var(--grid);
+    box-shadow: 0 -4px 14px rgba(0,0,0,.06); z-index: 5; }
+  .pinbar .in { max-width: 1040px; margin: 0 auto; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 10px; }
+  .pinbar .mini { display: flex; gap: 6px; flex: 1; min-width: 0; align-items: center; }
+  .pinbar .mini span { width: 44px; height: 33px; border-radius: 4px; border: 1.5px dashed var(--grid); background: var(--paper) center/contain no-repeat; position: relative; flex: none; }
+  .pinbar .mini span.on { border-style: solid; border-color: var(--ink); background-color: #fff; }
+  .pinbar .mini span.no { border-color: var(--note); }
+  .pinbar .mini b { position: absolute; top: -7px; left: -7px; width: 18px; height: 18px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 11px; display: flex; align-items: center; justify-content: center; }
+  .pinbar .mini b.no { background: var(--note); }
+  .pinbar .primary, .pinbar .secondary { padding: 9px 14px; white-space: nowrap; }
+  .back { display: inline-block; margin-top: 14px; font-weight: bold; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap" id="app" aria-live="polite"></div>
+<script src="config.js?v=2"></script>  <!-- bump v when config.js changes, so browsers don't keep an old copy -->
+<script>
+'use strict';
+// ---------- setup: which deck, who is voting, where votes go ----------
+const Q = new URLSearchParams(location.search);
+const TEST = Q.has('test');                       // ?test=1: the vote is marked as a test and never counted
+const ENDPOINT = window.QUIZ_ENDPOINT || '';      // empty: the stub (votes kept in this browser)
+const SOLO = window.parent === window;            // on its own page, not in an iframe
+const BACK = (() => { try { const u = new URL(Q.get('back') || ''); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch (e) { return ''; } })();
+if (SOLO) document.body.classList.add('solo');
+const ARM = { b: 'the pile', p: 'more of the same', g: 'filling a gap in the grid', m: 'avoiding the grid cells already covered', f: 'avoiding the families already found' };
+const SRC_NAME = { b: 'Pile, before the stop', p: 'More of the same', g: 'Fill the gaps', m: 'Novelty cells', f: 'Novelty families' };
+const BAND_NAME = { early: 'Early kinds', middle: 'Middle kinds', late: 'Late kinds', after: 'Found after the stop' };
+const app = document.getElementById('app');
+const store = { get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const rid = () => Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
+let reader = store.get('quiz.reader'); if (!reader) { reader = 'r_' + rid(); store.set('quiz.reader', reader); }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pickOne = a => a[Math.floor(Math.random() * a.length)];
+
+let D = null, byId = {}, famOf = {}, S = null;   // the deck, its cards and families, and this round's state
+
+// ---------- votes: to the Apps Script web app, or to this browser ----------
+async function send(row) {
+  if (!ENDPOINT) { const v = store.get('quiz.stub') || []; v.push({ ...row, t: new Date().toISOString() }); store.set('quiz.stub', v); return; }
+  // plain text keeps it a simple request (Apps Script can't answer a CORS preflight); the reply isn't needed
+  try { await fetch(ENDPOINT, { method: 'POST', body: JSON.stringify(row) }); } catch (e) { console.warn('vote not sent', e); }
+}
+async function summary() {
+  if (!ENDPOINT) return summarize(store.get('quiz.stub') || []);
+  try { const r = await fetch(`${ENDPOINT}?deck=${encodeURIComponent(D.key)}&ver=${D.version}`); return await r.json(); } catch (e) { return null; }
+}
+// the same count the Apps Script makes: per card, times shown, picked in the top 3, picked in the bottom 3 (real votes only)
+function summarize(rows) {
+  const s = { n: 0, shown: {}, top: {}, bottom: {} };
+  for (const r of rows) {
+    if (r.test || r.deck !== D.key || r.ver !== D.version) continue;
+    if (r.kind === 'top') { s.n++; r.shown.forEach(id => s.shown[id] = (s.shown[id] || 0) + 1); r.picks.forEach(id => s.top[id] = (s.top[id] || 0) + 1); }
+    if (r.kind === 'bottom') r.picks.forEach(id => s.bottom[id] = (s.bottom[id] || 0) + 1);
+  }
+  return s;
+}
+
+// ---------- the deal: 3 families from each band, one card each, never two of a kind ----------
+function deal() {
+  const out = [];
+  for (const b of D.bands) {
+    const groups = {};   // families the final sort split but that read as one idea count as one
+    D.families.filter(f => f.band === b).forEach(f => (groups[f.as] = groups[f.as] || []).push(f));
+    for (const g of shuffle(Object.values(groups)).slice(0, 3)) {
+      const f = pickOne(g), cs = D.cards.filter(c => c.f === f.f);
+      // in the pile's bands, prefer the pile's own ideas, so a card's "when" is its own
+      const own = b === 'after' ? cs : cs.filter(c => c.source === 'b');
+      out.push(pickOne(own.length ? own : cs).id);
+    }
+  }
+  return shuffle(out);
+}
+
+// ---------- screens ----------
+function newRound() { S = { vote: 'v_' + rid(), shown: deal(), top: [], bottom: [], stage: 'top', skipped: false }; render(); }
+function render() { S.stage === 'reveal' ? renderReveal() : renderPick(); post(); }
+
+function header() {
+  return `${TEST ? '<div class="fake">Test mode: this vote is marked as a test and won\'t be counted.</div>' : ''}
+    ${!ENDPOINT ? '<div class="fake">Preview: votes are kept in this browser only.</div>' : ''}
+    <div class="kicker">Someone asked for</div><div class="brief">“${esc(D.brief)}”</div>`;
+}
+
+function renderPick() {
+  const top = S.stage === 'top';
+  const ask = top ? 'Which three would you most want? Tap them, best first.' : 'And the three you’d least want?';
+  const sub = top ? `Twelve of the ${D.pileIdeas.toLocaleString()}+ ideas a machine came up with. Tap a card again to take it back.`
+    : 'Optional, but it makes your result more interesting. Your top three are already saved.';
+  const cards = S.shown.map(id => {
+    const c = byId[id], r = S.top.indexOf(id), no = S.bottom.includes(id), locked = !top && r >= 0;
+    const cls = ['card', r >= 0 ? 'top' : '', no ? 'bottom' : '', locked ? 'locked' : ''].join(' ');
+    const badge = r >= 0 ? `<span class="badge">${r + 1}</span>` : no ? '<span class="badge no">✕</span>' : '';
+    return `<button class="${cls}" data-id="${esc(id)}" ${locked ? 'disabled' : ''} aria-pressed="${r >= 0 || no}" aria-label="${esc(c.title)}">
+      ${badge}<img src="decks/${esc(c.pic)}" alt="" loading="lazy"><span class="t">${esc(c.title)}</span><span class="x">${esc(c.text)}</span></button>`;
+  }).join('');
+  let tray = '';
+  if (top) {
+    const slots = [0, 1, 2].map(k => {
+      const id = S.top[k], c = id && byId[id];
+      return c ? `<div class="slot full" data-k="${k}"><span class="n">${k + 1}</span><img src="decks/${esc(c.pic)}" alt=""><span class="st">${esc(c.title)}</span>
+          <span class="mv"><button data-mv="${k}:-1" aria-label="Move up" ${k === 0 ? 'disabled' : ''}>↑</button><button data-mv="${k}:1" aria-label="Move down" ${k === S.top.length - 1 ? 'disabled' : ''}>↓</button></span></div>`
+        : `<div class="slot empty"><span class="n">${k + 1}</span><span class="st hint">${k === S.top.length ? 'Tap a card' : ''}</span></div>`;
+    }).join('');
+    tray = `<div class="tray"><h3>Your top three · drag to reorder</h3><div class="slots" id="slots">${slots}</div>
+      <div class="actions"><button class="primary" id="go" ${S.top.length === 3 ? '' : 'disabled'}>Save my three</button>
+      <span class="hint">${S.top.length < 3 ? `${3 - S.top.length} more to pick` : 'Happy with the order?'}</span></div></div>`;
+  } else {
+    tray = `<div class="actions"><button class="primary" id="go" ${S.bottom.length === 3 ? '' : 'disabled'}>Save and show me</button>
+      <button class="secondary" id="skip">Skip, just show me</button><span class="hint">${S.bottom.length < 3 ? `${3 - S.bottom.length} more to pick` : ''}</span></div>`;
+  }
+  let bar = '';
+  if (SOLO) {
+    const list = top ? S.top : S.bottom, mini = [0, 1, 2].map(k => { const c = byId[list[k]];
+      return `<span class="${c ? (top ? 'on' : 'on no') : ''}" ${c ? `style="background-image:url('decks/${esc(c.pic)}')"` : ''}>${c ? `<b class="${top ? '' : 'no'}">${top ? k + 1 : '✕'}</b>` : ''}</span>`; }).join('');
+    bar = `<div class="pinbar"><div class="in"><div class="mini">${mini}</div>
+      ${top ? `<button class="primary" id="go2" ${S.top.length === 3 ? '' : 'disabled'}>Save my three</button>`
+        : `<button class="secondary" id="skip2">Skip</button><button class="primary" id="go2" ${S.bottom.length === 3 ? '' : 'disabled'}>Save</button>`}</div></div>`;
+  }
+  app.innerHTML = `${header()}<div class="ask">${ask}</div><div class="sub">${sub}</div><div class="grid">${cards}</div>${tray}${bar}`;
+  if (SOLO) { document.getElementById('go2').onclick = top ? saveTop : saveBottom;
+    if (!top) document.getElementById('skip2').onclick = () => { if (S.busy) return; S.skipped = true; S.bottom = []; saveBottom(); }; }
+  app.querySelectorAll('.card').forEach(b => b.onclick = () => tap(b.dataset.id));
+  app.querySelectorAll('[data-mv]').forEach(b => b.onclick = e => { e.stopPropagation(); const [k, d] = b.dataset.mv.split(':').map(Number); move(k, k + d); });
+  document.getElementById('go').onclick = top ? saveTop : saveBottom;
+  if (!top) document.getElementById('skip').onclick = () => { if (S.busy) return; S.skipped = true; S.bottom = []; saveBottom(); };
+  if (top) dragSlots();
+}
+
+function tap(id) {
+  if (S.stage === 'top') {
+    const r = S.top.indexOf(id);
+    if (r >= 0) S.top.splice(r, 1); else if (S.top.length < 3) S.top.push(id);
+  } else {
+    if (S.top.includes(id)) return;
+    const r = S.bottom.indexOf(id);
+    if (r >= 0) S.bottom.splice(r, 1); else if (S.bottom.length < 3) S.bottom.push(id);
+  }
+  render();
+}
+function move(a, b) { if (b < 0 || b >= S.top.length) return; const [x] = S.top.splice(a, 1); S.top.splice(b, 0, x); render(); }
+
+// drag a filled slot up or down to reorder (pointer events: a mouse, a finger or a pen). While dragging, the other slots
+// slide out of the way and every number shows the order you'd get if you let go now.
+function dragSlots() {
+  const box = document.getElementById('slots'); if (!box) return;
+  const els = [...box.querySelectorAll('.slot.full')];
+  els.forEach(el => {
+    el.onpointerdown = e => {
+      if (e.target.closest('button')) return;
+      e.preventDefault();
+      const k = +el.dataset.k, y0 = e.clientY, h = el.getBoundingClientRect().height + 6, last = els.length - 1;
+      let to = k;
+      el.setPointerCapture(e.pointerId); el.classList.add('dragging');
+      els.forEach(o => { if (o !== el) o.style.transition = 'transform .15s ease'; });
+      el.onpointermove = ev => {
+        const dy = Math.max(-k * h, Math.min((last - k) * h, ev.clientY - y0));
+        el.style.transform = `translateY(${dy}px)`;
+        to = Math.max(0, Math.min(last, k + Math.round(dy / h)));
+        els.forEach((o, j) => {
+          if (o === el) return;
+          const shift = k < to && j > k && j <= to ? -h : to < k && j >= to && j < k ? h : 0;
+          o.style.transform = shift ? `translateY(${shift}px)` : '';
+          o.querySelector('.n').textContent = (j + (shift < 0 ? -1 : shift > 0 ? 1 : 0)) + 1;
+        });
+        el.querySelector('.n').textContent = to + 1;
+      };
+      const drop = () => {
+        el.onpointermove = el.onpointerup = el.onpointercancel = null;
+        els.forEach(o => { o.style.transition = ''; o.style.transform = ''; }); el.classList.remove('dragging');
+        if (to !== k) move(k, to); else render();
+      };
+      el.onpointerup = drop; el.onpointercancel = drop;
+    };
+  });
+}
+
+// one save at a time: while a vote is on its way, every save and skip button is disabled and says so, and the card
+// grid stops taking taps, so a double (or triple) click sends one vote
+function busy(on) {
+  S.busy = on;
+  app.querySelectorAll('#go, #go2, #skip, #skip2').forEach(b => { b.disabled = on || b.disabled; if (on && b.classList.contains('primary')) b.textContent = 'Saving…'; });
+  app.querySelectorAll('.card').forEach(b => b.style.pointerEvents = on ? 'none' : '');
+}
+async function saveTop() {
+  if (S.busy || S.top.length !== 3) return;
+  busy(true);
+  await send({ kind: 'top', vote: S.vote, deck: D.key, ver: D.version, reader, shown: S.shown, picks: S.top, pics: true, test: TEST });
+  S.busy = false; S.stage = 'bottom'; render(); window.scrollTo(0, 0);
+}
+async function saveBottom() {
+  if (S.busy) return;
+  busy(true);
+  await send({ kind: 'bottom', vote: S.vote, deck: D.key, ver: D.version, reader, picks: S.bottom, skipped: S.skipped, test: TEST });
+  S.busy = false; S.stage = 'reveal'; render(); window.scrollTo(0, 0);
+}
+
+// ---------- the reveal ----------
+function why(c) {
+  const f = famOf[c.f];
+  if (f.band === 'after') return `A kind of drum kit found only after the pile had slowed down, by ${ARM[c.source] || 'one of the four ways'}.`;
+  const when = f.band === 'early' ? 'one of the first kinds the machine came up with' : f.band === 'middle' ? 'a kind that turned up once the obvious ones were in' : 'a late kind, when new ones had become rare';
+  const own = c.ideaAt ? ` This card was idea ${c.ideaAt.toLocaleString()}.` : c.source !== 'b' ? ` This card came later, from ${ARM[c.source]}.` : '';
+  return `Its kind first appeared at idea ${f.familyAt.toLocaleString()} of the pile: ${when}.${own}`;
+}
+
+function chart() {
+  // the pile's curve (families of the final sort against ideas, up to the stop), then a zone for the new families
+  const W = 760, H = 270, L = 44, R = 20, T = 18, B = 40, AZ = 150;           // AZ: width of the after-the-stop zone
+  const xw = W - L - R - AZ - 16, yh = H - T - B, maxF = D.curve.at(-1)[1] + D.newAfter;
+  const X = i => L + xw * Math.sqrt(i / D.stop),   // square-root scale: most kinds arrive in the first few hundred ideas
+    Y = n => T + yh - yh * n / maxF, ax = L + xw + 16;
+  const fams = D.families, old = D.curve.at(-1)[1];
+  // band zones along the x axis, split halfway between the last family of one band and the first of the next
+  const edges = ['early', 'middle', 'late'].map(b => { const xs = fams.filter(f => f.band === b).map(f => f.familyAt); return [Math.min(...xs), Math.max(...xs)]; });
+  const cut = [0, (edges[0][1] + edges[1][0]) / 2, (edges[1][1] + edges[2][0]) / 2, D.stop];
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Where your picks sit among the machine's ideas">`;
+  ['early', 'middle', 'late'].forEach((b, k) => {
+    const x0 = X(cut[k]), x1 = X(cut[k + 1]);
+    s += `<rect x="${x0}" y="${T}" width="${x1 - x0}" height="${yh}" fill="var(--band-${b})"/>`;
+    s += `<text x="${(x0 + x1) / 2}" y="${T + 14}" font-size="12" text-anchor="middle" fill="#53686e">${b === 'early' ? 'early kinds' : b}</text>`;
+    if (k) s += `<path d="M${x0} ${T}V${T + yh}" stroke="#ffffff" stroke-width="2"/>`;
+  });
+  s += `<rect x="${ax}" y="${T}" width="${AZ}" height="${yh}" fill="var(--band-after)"/>`;
+  s += `<text x="${ax + AZ / 2}" y="${T + 14}" font-size="12" text-anchor="middle" fill="#53686e">after the stop</text>`;
+  // axes and the curve
+  s += `<path d="M${L} ${T}V${T + yh}H${ax + AZ}" fill="none" stroke="#c8d4d4"/>`;
+  const pts = D.curve.map(([i, n]) => `${X(i).toFixed(1)},${Y(n).toFixed(1)}`).join(' ');
+  s += `<polyline points="${pts}" fill="none" stroke="#182f36" stroke-width="2.2" stroke-linejoin="round"/>`;
+  s += `<text x="${L - 6}" y="${Y(old) + 4}" font-size="12" text-anchor="end" fill="#53686e">${old}</text><text x="${L - 6}" y="${T + yh + 4}" font-size="12" text-anchor="end" fill="#53686e">0</text>`;
+  [10, 50, 100, 250].filter(i => i < D.stop * .8).forEach(i => s += `<path d="M${X(i)} ${T + yh}v4" stroke="#c8d4d4"/><text x="${X(i)}" y="${T + yh + 16}" font-size="11" text-anchor="middle" fill="#53686e">${i}</text>`);
+  s += `<text x="${X(D.stop)}" y="${T + yh + 16}" font-size="11" text-anchor="middle" fill="#53686e">${D.stop.toLocaleString()}</text>`;
+  s += `<text x="${L + xw / 2}" y="${H - 6}" font-size="12" text-anchor="middle" fill="#53686e">ideas, in the order the machine made them</text>`;
+  s += `<text x="12" y="${T + yh / 2}" font-size="12" fill="#53686e" transform="rotate(-90 12 ${T + yh / 2})" text-anchor="middle">kinds found</text>`;
+  // the new families, a grid of squares in the zone, one each, coloured by the way that found them
+  const nw = fams.filter(f => f.band === 'after'), pos = {};
+  nw.forEach((f, k) => { const x = ax + 22 + (k % 5) * 26, y = T + 44 + Math.floor(k / 5) * 26; pos[f.f] = [x, y]; s += `<rect x="${x - 7}" y="${y - 7}" width="14" height="14" rx="3" fill="var(--s-${f.arms[0] || 'p'})" opacity=".35"/>`; });
+  // the reader's picks: numbered for the top three, ✕ for the bottom
+  const place = (id, label, top) => {
+    const c = byId[id], f = famOf[c.f];
+    const [x, y] = f.band === 'after' ? pos[f.f] : [X(f.familyAt), Y(D.curve.filter(([i]) => i <= f.familyAt).at(-1)[1])];
+    const fill = top ? '#182f36' : '#ffffff', col = top ? '#ffffff' : '#53686e';
+    return `<g><circle cx="${x}" cy="${y}" r="11" fill="${fill}" stroke="${top ? '#ffffff' : '#53686e'}" stroke-width="2"/><text x="${x}" y="${y + 4.5}" font-size="13" font-weight="bold" text-anchor="middle" fill="${col}">${label}</text></g>`;
+  };
+  S.bottom.forEach(id => s += place(id, '✕', false));
+  S.top.forEach((id, k) => s += place(id, k + 1, true));
+  return s + '</svg>';
+}
+
+async function renderReveal() {
+  const row = (id, k, top) => {
+    const c = byId[id];
+    return `<div class="pick"><span class="n ${top ? '' : 'no'}">${top ? k + 1 : '✕'}</span><img src="decks/${esc(c.pic)}" alt=""><div><b>${esc(c.title)}</b><span class="why">${esc(why(c))}</span></div></div>`;
+  };
+  app.innerHTML = `${header()}<div class="reveal">
+    <h2>Where your picks came from</h2>
+    <div class="sub">The machine kept proposing drum kits until new kinds stopped coming: the line shows how many different kinds it had found by each idea. Then four ways of steering it got the same budget to find more.</div>
+    <div class="chart">${chart()}</div>
+    <div class="legend"><span><i style="background:var(--band-early)"></i>Early kinds</span><span><i style="background:var(--band-middle)"></i>Middle</span><span><i style="background:var(--band-late)"></i>Late</span><span><i style="background:var(--band-after)"></i>Found after the stop</span></div>
+    <div class="picks">${S.top.map((id, k) => row(id, k, true)).join('')}${S.bottom.map(id => row(id, 0, false)).join('')}</div>
+    <h2>Everyone so far</h2><div class="crowd" id="crowd"><span class="small">Counting…</span></div>
+    <div class="actions"><button class="primary" id="again">Deal me another twelve</button>
+      <a class="small" href="../viewer/#${encodeURIComponent(D.key)}/5" target="_top">See every kind in the replay viewer</a></div>
+    ${BACK ? `<a class="back" href="${esc(BACK)}">← Back to the post</a>` : ''}</div>`;
+  document.getElementById('again').onclick = () => { newRound(); window.scrollTo(0, 0); };
+  post();
+  const sum = await summary(); const el = document.getElementById('crowd'); if (!el) return;
+  if (!sum || !sum.n) { el.innerHTML = '<span class="small">You’re the first. Come back later to see how others picked.</span>'; post(); return; }
+  // per band: how often a card from it was picked when shown (top, and bottom), so bands shown more don't count more
+  const rate = (b, which) => { let sh = 0, p = 0; D.cards.forEach(c => { if (famOf[c.f].band !== b) return; sh += sum.shown[c.id] || 0; p += sum[which][c.id] || 0; }); return sh ? p / sh : 0; };
+  const rows = D.bands.map(b => { const t = rate(b, 'top'), o = rate(b, 'bottom');
+    return `<tr><td>${BAND_NAME[b]}</td><td><div class="bar" style="width:${(t * 100 / .5).toFixed(1)}%"></div></td><td class="v">${Math.round(t * 100)}%</td><td><div class="bar no" style="width:${(o * 100 / .5).toFixed(1)}%"></div></td><td class="v">${Math.round(o * 100)}%</td></tr>`; }).join('');
+  el.innerHTML = `<table><tr class="small"><td></td><td>picked in a top three, when shown</td><td></td><td>picked in a bottom three</td><td></td></tr>${rows}</table>
+    <div class="small" style="margin-top:6px">${sum.n} ${sum.n === 1 ? 'vote' : 'votes'} so far. A card is picked for a top three 25% of the time by chance.</div>`;
+  post();
+}
+
+// ---------- in an iframe: tell the page how tall we are ----------
+function post() { if (window.parent !== window) requestAnimationFrame(() => window.parent.postMessage({ type: 'quiz-height', h: document.documentElement.scrollHeight }, '*')); }
+window.addEventListener('resize', post);
+window.addEventListener('load', post);
+
+// ---------- start ----------
+(async () => {
+  try {
+    const idx = await (await fetch('decks/index.json', { cache: 'no-cache' })).json();   // a changed deck list or deck is never stale
+    const want = Q.get('deck'), key = (idx.find(d => d.key === want) || idx[0]).key;
+    D = await (await fetch(`decks/${key}.json`, { cache: 'no-cache' })).json();
+    D.cards.forEach(c => byId[c.id] = c); D.families.forEach(f => famOf[f.f] = f);
+    newRound();
+  } catch (e) { app.innerHTML = `<p>Couldn't load the ideas (${esc(e.message || e)}). Open this page over http, not as a file.</p>`; }
+})();
+</script>
+</body>
+</html>

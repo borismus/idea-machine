@@ -1,0 +1,2118 @@
+<!doctype html>
+<!-- The replay viewer: one run of the invention machine, step by step (generate, judge, sort into families, the
+     grid, and what each arm finds after the pile runs dry). Reads ../runs/index.json and ../runs/<run>.json. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Invention Machine Replay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Courier+Prime:wght@400;700&family=Share+Tech+Mono&family=Barlow+Condensed:wght@500;700&family=Special+Elite&family=IM+Fell+English+SC&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+[hidden] { display: none !important; }
+/* Layout: one 16:9 stage (canvas), the transport bar under it, then a short note on what is shown. The blueprint is
+   its own world: one dark palette by choice, whatever the viewer's theme. */
+:root {
+  --bg: #e6e0d2; --fg: #161412; --muted: #5d564d; --accent: #cf2219; --panel: #f3eee2; --line: #161412; --good: #cf2219; --bad: #6d655a;
+  --ui-font: "Big Shoulders Display", "Arial Narrow", sans-serif; --body-font: "Courier Prime", "Courier New", monospace;
+}
+body[data-look="blueprint"] { --bg: #0f3d6e; --fg: #e8f0fa; --muted: #9db8d8; --accent: #ffd447; --panel: #134a84; --line: #cfe0f4; --good: #ffd447; --bad: #9db8d8;
+  --ui-font: "Barlow Condensed", "Arial Narrow", sans-serif; --body-font: "Share Tech Mono", ui-monospace, monospace; color-scheme: dark; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body-font); margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 14px 40px;
+  transition: background .25s; }
+.wrap { max-width: 1400px; margin: 0 auto; display: grid; gap: 12px; }
+nav.looks { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+nav.looks .lbl { font-family: var(--ui-font); text-transform: uppercase; letter-spacing: .08em; font-size: 13px; color: var(--muted); margin-right: 6px; }
+nav.looks a { font-family: var(--ui-font); font-size: 16px; text-decoration: none; color: var(--fg); padding: 5px 12px; border: 1.5px solid var(--line); border-radius: 0; letter-spacing: .04em; }
+nav.looks a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+nav.looks a:focus-visible, .bar button:focus-visible, .bar input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+nav.focus button { font-family: var(--ui-font); font-size: 16px; color: var(--fg); background: transparent; padding: 5px 12px; border: 1.5px solid var(--line); letter-spacing: .04em; cursor: pointer; }
+nav.focus button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #1a130b; }
+nav.focus button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tip .x { position: absolute; top: 4px; right: 6px; font: 700 18px/1 var(--body-font); background: none; border: 0; color: var(--muted); cursor: pointer; padding: 4px; }
+.tip:not(.pinned) .x { display: none; }
+.runpick { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.runpick select { font-family: var(--ui-font); font-size: 16px; color: var(--fg); background: var(--panel); border: 1.5px solid var(--line); padding: 4px 8px; max-width: 60vw; }
+.runpick select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stagewrap { position: relative; width: 100%; aspect-ratio: 16 / 9; max-width: 100%; }
+canvas { display: block; width: 100%; height: 100%; cursor: default; }
+.tip { position: absolute; z-index: 3; max-width: 360px; background: var(--panel); color: var(--fg); border: 1.5px solid var(--line); padding: 10px 12px; font-family: var(--body-font); font-size: 13px; line-height: 1.4; pointer-events: none; box-shadow: 0 6px 24px rgb(0 0 0 / .25); }
+.tip .nm { font-family: var(--ui-font); font-size: 22px; color: var(--accent); line-height: 1; }
+.tip .tt { font-weight: 700; margin: 2px 0 6px; font-size: 14px; }
+.tip .meta { color: var(--muted); font-size: 12px; margin-top: 6px; }
+.tip p { margin: 0 0 4px; }
+.tip.wide { max-width: 460px; }
+.tip img.pic { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #fff; margin: 2px 0 8px; border: 1px solid var(--line); }
+/* view 5: one family in detail, over a dark backdrop: a large picture, its carousel, and the idea's text */
+.fd { position: fixed; inset: 0; z-index: 20; background: rgb(4 12 24); display: flex; align-items: center; justify-content: center; padding: 2vh 2vw; }
+.fd-box { width: min(1560px, 96vw); max-height: 96vh; display: flex; flex-direction: column; gap: 12px; color: var(--fg); font: 14px/1.45 var(--body-font); }
+.fd-head { display: flex; flex-direction: column; gap: 4px; padding-right: 52px; height: 112px; overflow: hidden; flex: none; }
+.fd-nav { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+.fd-head h2 { font: 700 34px/1.05 var(--ui-font); color: var(--accent); margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fd-head p { margin: 0; color: var(--muted); max-width: 120ch; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.fd-body { display: flex; gap: 18px; min-height: 0; align-items: flex-start; }
+.fd-left { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+/* the picture frame has a fixed size, so the arrows anchored to it stay put whatever the picture or the text */
+.fd-filter { height: 28px; display: flex; align-items: center; font-size: 13px; color: var(--muted); flex: none; }
+.fd-filter .chip { color: var(--accent); border: 1.5px solid var(--accent); padding: 3px 8px; }
+.fd .fd-filter button { padding: 2px 8px; font-size: 12px; margin-left: 4px; }
+.fd-stage { position: relative; display: flex; align-items: center; justify-content: center; background: rgb(255 255 255 / .04); border: 1.5px solid var(--line); height: calc(96vh - 330px); min-height: 220px; flex: none; }
+.fd-stage img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; background: #fff; }
+.fd-none { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); border: 2px dashed var(--muted); font-size: 16px; padding: 0 70px; }
+.fd-card { display: flex; flex-direction: column; gap: 12px; max-width: 70ch; color: var(--fg); }
+.fd-card b { font: 700 30px/1.1 var(--ui-font); color: var(--accent); } .fd-card span { font-size: 16px; line-height: 1.5; } .fd-card em { color: var(--muted); font-size: 12px; font-style: normal; }
+.fd-stage.flagged { border: 2px dashed var(--accent); }
+.fd-thumbs { display: flex; gap: 10px; justify-content: center; height: 104px; flex: none; }
+.fd-thumbs button span { display: block; padding: 6px; font: 11px/1.3 var(--body-font); color: var(--fg); text-align: left; }
+.fd-thumbs button { padding: 0; width: 132px; aspect-ratio: 4 / 3; border: 2px solid var(--line); background: rgb(255 255 255 / .06); cursor: pointer; overflow: hidden; color: var(--muted); font: 11px var(--body-font); }
+.fd-thumbs button img { width: 100%; height: 100%; object-fit: contain; background: #fff; display: block; }
+.fd-thumbs button[aria-current="true"] { border-color: var(--accent); outline: 2px solid var(--accent); }
+.fd-text { flex: 0 0 380px; max-height: calc(96vh - 150px); overflow: auto; background: var(--panel); border: 1.5px solid var(--line); padding: 14px 16px; }
+.fd-text .n { color: var(--muted); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+.fd-text h3 { font: 700 26px/1.05 var(--ui-font); color: var(--accent); margin: 4px 0 10px; }
+.fd-text p { margin: 0 0 8px; } .fd-text .meta { color: var(--muted); font-size: 12px; }
+.fd button { color: var(--fg); background: var(--panel); border: 1.5px solid var(--line); cursor: pointer; font: 700 14px/1 var(--body-font); }
+.fd .fd-famnav { padding: 6px 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.fd .fd-x { position: fixed; top: 14px; right: 16px; width: 40px; height: 40px; font-size: 22px; }
+.fd .fd-arrow { position: absolute; top: 50%; width: 44px; height: 64px; margin-top: -32px; font-size: 26px; background: rgb(15 61 110 / .85); }
+.fd .fd-prev { left: 8px; } .fd .fd-next { right: 8px; }
+.fd button:disabled { opacity: .3; cursor: default; }
+.fd-map { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.fd-map canvas { display: block; margin: 6px 0; max-width: 100%; }
+.fd-map .meta { margin: 0; }
+.fd-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--muted); margin: 2px 0 6px; }
+.fd-legend i { display: inline-block; width: 12px; height: 9px; margin-right: 5px; vertical-align: -1px; }
+.fd-legend i.sh { background: linear-gradient(90deg, rgba(127,224,255,.5), #7fe0ff); } .fd-legend i.ol { border: 2px solid #fff; box-sizing: border-box; }
+.fd-legend i.pr { background: linear-gradient(135deg, #ff9d7a 45%, transparent 46%); }
+.fd-hover { min-height: 2.6em; color: var(--fg) !important; }
+@media (max-width: 900px) { .fd-body { flex-direction: column; overflow: auto; } .fd-text { flex-basis: auto; width: 100%; max-height: none; } .fd-stage { height: 50vh; } .fd-thumbs button { width: 28%; } }
+.tip .vd { font-family: var(--ui-font); font-size: 17px; letter-spacing: .06em; text-transform: uppercase; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+.tip .vd.good { color: var(--good); } .tip .vd.bad { color: var(--bad); }
+.tip ul.tests { list-style: none; margin: 4px 0; padding: 0; font-size: 12px; }
+.tip ul.tests li.no { color: var(--muted); }
+.tip ul.tests li.na { color: var(--muted); }
+.tip ul.tests li span { display: inline-block; width: 1.2em; font-weight: 700; }
+.tip ul.tests li.ok span { color: var(--good); }
+.tip .why { font-size: 12px; }
+.tip.pinned { pointer-events: auto; }
+
+.bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; font-family: var(--ui-font); font-size: 15px; }
+.bar button { font: inherit; font-size: 15px; letter-spacing: .04em; background: transparent; color: var(--fg); border: 1.5px solid var(--line); padding: 6px 14px; cursor: pointer; border-radius: 0; }
+.bar button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); min-width: 92px; }
+body[data-look="blueprint"] .bar button.primary { color: #1a130b; }
+.seg { display: inline-flex; }
+.seg button + button { border-left: 0; }
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.ctl { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ctl label { color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-size: 13px; }
+.ctl output { font-variant-numeric: tabular-nums; min-width: 9ch; }
+.bar .readout { flex: 1 1 260px; min-width: 0; font-variant-numeric: tabular-nums; }
+.timeline { flex: 1 1 100%; min-width: 0; }
+.timeline input { width: 100%; margin: 0; display: block; }
+/* keyframe notches under the slider (its thumb is ~16px, so the track runs 8px in from each end). The slider is not
+   linear in time: each stretch between keyframes gets at least a minimum share, so the notches are spaced out and their
+   labels fit on one row (layoutNotches). */
+.notches { position: relative; height: 26px; }
+.notches button { position: absolute; top: 10px; left: calc(8px + var(--f) * (100% - 16px)); transform: translateX(-50%); padding: 1px 4px; border: 0; background: none; color: var(--muted); cursor: pointer; font: 12px/1.2 var(--body-font); letter-spacing: .04em; white-space: nowrap; }
+.notches button[data-align="left"] { transform: none; } .notches button[data-align="right"] { transform: translateX(-100%); }
+.notches button i { position: absolute; left: 50%; bottom: 100%; width: 2px; margin-left: -1px; height: 9px; background: var(--accent); pointer-events: none; }
+.notches button[data-align="left"] i { left: 0; } .notches button[data-align="right"] i { left: 100%; }
+.notches button:hover, .notches button:focus-visible { color: var(--accent); outline: 1px solid var(--accent); }
+input[type=range] { accent-color: var(--accent); }
+.note { max-width: 72ch; font-size: 14px; line-height: 1.55; color: var(--fg); }
+.note b { font-family: var(--ui-font); letter-spacing: .03em; font-weight: 700; }
+.note .muted { color: var(--muted); }
+.loading { font-family: var(--ui-font); padding: 40px 0; }
+@media (prefers-reduced-motion: reduce) { body { transition: none; } }
+</style>
+</head>
+<body data-look="blueprint">
+
+<div class="wrap">
+  <nav class="looks" aria-label="Run">
+    <span class="runpick"><label class="lbl" for="runSel">Run</label><select id="runSel" aria-label="Run"></select></span>
+  </nav>
+  <div class="stagewrap" id="stagewrap">
+    <canvas id="stage" role="img" aria-label="Replay of steps 1 and 2: four generator machines, each shown 24 earlier titles, print 8 idea cards per round; two judge machines (one Codex call of 16 cards each) rate every card on four tests at once and stamp it good or bad; the judge desk shows the four tests with the answers counted so far, one card a round with its four answers and Codex's reason, and the real products the novelty test compares against; the cards go into a pile split into good and bad."></canvas>
+    <div class="tip" id="tip" hidden></div>
+    <div class="fd" id="fd" hidden role="dialog" aria-modal="true" aria-label="Family detail">
+      <button class="fd-x" id="fdX" type="button" aria-label="Close">×</button>
+      <div class="fd-box">
+        <div class="fd-head">
+          <div class="fd-nav"><button class="fd-famnav" id="fdPrevF" type="button">‹ prev family</button><span id="fdCount"></span><button class="fd-famnav" id="fdNextF" type="button">next family ›</button><span>· ← → ideas · ↑ ↓ families · Esc closes</span></div>
+          <h2 id="fdName"></h2><p id="fdDef"></p>
+        </div>
+        <div class="fd-body">
+          <div class="fd-left">
+            <div class="fd-filter" id="fdFilter"></div>
+            <div class="fd-stage" id="fdStage"><button class="fd-arrow fd-prev" id="fdPrev" type="button" aria-label="Previous idea">‹</button><img id="fdImg" alt=""><div class="fd-none" id="fdNone" hidden>No picture yet</div><button class="fd-arrow fd-next" id="fdNext" type="button" aria-label="Next idea">›</button></div>
+            <div class="fd-thumbs" id="fdThumbs"></div>
+          </div>
+          <div class="fd-text"><div class="fd-map"><div class="n">Where its ideas sit on the grid</div><canvas id="fdMap" aria-label="This family's cells on the grid"></canvas><div class="fd-legend"><span><i class="sh"></i>shade: share of its ideas</span><span><i class="ol"></i>white outline: most of its good ideas</span><span><i class="pr"></i>coral corner: a real product (step 0)</span></div><p class="meta fd-hover" id="fdMapHover"></p><p class="meta" id="fdMapCap"></p></div><div class="n" id="fdN"></div><h3 id="fdTitle"></h3><p id="fdWhat"></p><p id="fdHow"></p><p class="meta" id="fdParts"></p><p class="meta" id="fdMeta"></p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="bar">
+    <button id="play" class="primary" type="button">Play</button>
+    <span class="ctl"><label for="speed">Speed</label><input id="speed" type="range" min="0" max="100" step="1"><output id="speedOut"></output></span>
+    <output id="scrubOut" class="readout">0</output>
+    <button id="snd" type="button" aria-pressed="true">Sound on</button>
+    <div class="timeline"><input id="scrub" type="range" min="0" max="10000" step="1" value="0" aria-label="Timeline"><div class="notches" id="notches"></div></div>
+  </div>
+  <div class="note" id="note"><div class="loading">Loading the run…</div></div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const W = 1600, H = 900;
+const DATA = '../runs/';
+const cv = document.getElementById('stage'), ctx = cv.getContext('2d');
+const tipEl = document.getElementById('tip');
+let D, N, R, cum, tokCum, roundOf, kOf, roundOut, roundCards, scale = 1;
+// verdicts: VG good flag, VB failed-test bits (1 brief, 2 works, 4 new, 8 quality), ranks within good/bad, per-round counts
+let VG, VB, gRank, bRank, gIn, bIn, gCum, bCum, gOut, bOut, failCum, sortAfter, JMED = 400;
+// the judge desk: VC Codex's answers counted up to each round, PC real products matched, FEAT one card per round shown in full
+let VC, PC, FEAT, deskA = 1;
+// families: EV sort events; famEv[f] the event that made family f; per card FE first filing event, CE event it joined
+// its family (-1 never), DIRECT filed straight in (else via the none bin), FR rank inside its family
+let EV = [], evOfRound, famEv, FE, CE, DIRECT, FR, famMax = 1, FS = null, sndFam = 0, sndSettled = 0;
+const look = 'blueprint';
+let playing = false, tau = 0, lastS = null;
+let speedV = 35;
+let hits = [], famHits = [], hover = null, pinned = null, seen = null, seenRound = -1;
+const shakeAt = [0, 0, 0, 0];
+// The good rule (pile.ts isGood). Since 19 Nov 2026: good = on brief, not impossible, not already made (asked-for not
+// "off", works not "no", new); quality only ranks. Exports made before carry no goodRule and used the strict rule
+// (quality 3+ and works "yes" too). NT: how many of the four tests can fail a card (3, or 4 under the strict rule).
+let STRICT = false, NT = 3;
+let TESTS = ['ASKED-FOR', 'WORKS', 'NEW', 'QUALITY'];
+
+// ---------- helpers ----------
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const lerp = (a, b, t) => a + (b - a) * t;
+const center = r => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+function nameOf(i) { let n = i + 1, s = ''; while (n > 0) { n--; s = String.fromCharCode(65 + n % 26) + s; n = Math.floor(n / 26); } return s; }
+function rr(c, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+const wrapCache = new Map();
+function wrap(text, font, maxW, maxLines) {
+  maxW = Math.max(8, Math.round(maxW / 4) * 4);
+  const k = font + '|' + maxW + '|' + maxLines + '|' + text;
+  const hit = wrapCache.get(k); if (hit) return hit;
+  ctx.font = font;
+  const words = text.split(/\s+/), lines = []; let cur = '', i = 0;
+  for (; i < words.length; i++) {
+    const t = cur ? cur + ' ' + words[i] : words[i];
+    if (!cur || ctx.measureText(t).width <= maxW) cur = t;
+    else { lines.push(cur); cur = words[i]; if (lines.length === maxLines) break; }
+  }
+  if (lines.length < maxLines && cur) { lines.push(cur); cur = ''; i = words.length; }
+  if (i < words.length && lines.length) {
+    let last = lines[lines.length - 1];
+    while (last.length > 1 && ctx.measureText(last + '…').width > maxW) last = last.slice(0, -1);
+    lines[lines.length - 1] = last.replace(/[\s,.;:-]+$/, '') + '…';
+  }
+  if (wrapCache.size > 6000) wrapCache.clear();
+  wrapCache.set(k, lines); return lines;
+}
+let TXT_OFF = false;
+function text(c, s, x, y, font, color, align = 'left', base = 'alphabetic') { if (TXT_OFF) return; c.font = font; c.fillStyle = color; c.textAlign = align; c.textBaseline = base; c.fillText(s, x, y); }
+function lines(c, ls, x, y, lh, font, color) { if (TXT_OFF) return; c.font = font; c.fillStyle = color; c.textAlign = 'left'; c.textBaseline = 'top'; ls.forEach((l, i) => c.fillText(l, x, y + i * lh)); }
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function fmtT(sec) { sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`; }
+// The pile split in two blocks of the same card size: good from the left, bad from the right, a free column between.
+// Picks the fewest rows (largest cards) that fit both; cards never grow past capW.
+function splitLayout(area, g, b, aspect, capW) {
+  g = Math.max(g, 1); b = Math.max(b, 1);
+  for (let rows = 1; rows < 600; rows++) {
+    const ch = Math.min(area.h / rows, capW / aspect), cw = ch * aspect;
+    const cg = Math.ceil(g / rows - 1e-9), cb = Math.ceil(b / rows - 1e-9);
+    if ((cg + cb + 1) * cw <= area.w) return { rows, cw, ch, cg, cb };
+  }
+  return { rows: 600, cw: 1, ch: 1, cg: 1, cb: 1 };
+}
+function fitGrid(area, n, aspect, gap) {
+  let best = { cols: 1, w: 0, h: 0 };
+  for (let cols = 1; cols <= n; cols++) {
+    const rows = Math.ceil(n / cols); let w = area.w / cols, h = w / aspect;
+    if (h * rows > area.h) { h = area.h / rows; w = h * aspect; }
+    if (w > best.w) best = { cols, w, h };
+  }
+  return { cols: best.cols, cw: best.w, ch: best.h, iw: best.w * (1 - gap), ih: best.h * (1 - gap) };
+}
+function blockPos(A, lay, good, rank, gap, bottomUp) {
+  const cols = good ? lay.cg : lay.cb, col = rank % cols, row = Math.floor(rank / cols);
+  const x0 = good ? A.x : A.x + A.w - lay.cb * lay.cw;
+  return { x: x0 + col * lay.cw, y: bottomUp ? A.y + A.h - (row + 1) * lay.ch : A.y + row * lay.ch, w: lay.cw * (1 - gap), h: lay.ch * (1 - gap) };
+}
+// four test lamps in a row; bits: a failed test sets its bit
+function lampRow(c, x, y, s, gap, bits, known, col, round) {
+  for (let t = 0; t < NT; t++) {
+    const lx = x + t * (s + gap);
+    const shape = () => { if (round) { c.beginPath(); c.arc(lx + s / 2, y + s / 2, s / 2, 0, 7); } else { c.beginPath(); c.rect(lx, y, s, s); } };
+    if (!known) { shape(); c.strokeStyle = col.empty; c.lineWidth = 1; c.stroke(); continue; }
+    const bad = bits >> t & 1;
+    shape(); c.fillStyle = bad ? col.fail : col.pass; c.fill();
+    if (bad && col.outline) { c.strokeStyle = col.outline; c.lineWidth = 1; c.stroke(); }
+    if (bad && col.x && s >= 6) { c.strokeStyle = col.x; c.lineWidth = 1.2; c.beginPath(); c.moveTo(lx + 1.5, y + 1.5); c.lineTo(lx + s - 1.5, y + s - 1.5); c.moveTo(lx + s - 1.5, y + 1.5); c.lineTo(lx + 1.5, y + s - 1.5); c.stroke(); }
+  }
+}
+// a rubber stamp that lands (age 0 → 1)
+function stampMark(c, cx, cy, label, color, font, age, rot = -.18) {
+  if (age <= 0 || TXT_OFF) return;
+  const k = 1 + (1 - clamp(age)) * .9;
+  c.save(); c.translate(cx, cy); c.rotate(rot); c.scale(k, k); c.globalAlpha = clamp(age * 2.5);
+  c.font = font; const tw = c.measureText(label).width, th = parseFloat(font.split('px')[0].split(' ').pop()) * 1.15;
+  c.strokeStyle = color; c.lineWidth = 1.6; c.strokeRect(-tw / 2 - 4, -th / 2, tw + 8, th);
+  c.fillStyle = color; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, 0, 1);
+  c.restore();
+}
+const verdictOf = i => ({ good: VG[i] === 1, bits: VB[i] });
+// One judge machine per Codex call: b = 0 takes the round's first 16 cards, b = 1 the rest.
+function benchState(S, b) {
+  const out = { n: 0, last: -1, head: -1, press: 0, fr: 0, bits: 0, good: false };
+  if (S.done) return out;
+  const r = S.r, n = benchN(r, b), ph = S.ph; out.n = n;
+  if (!n || S.t < ph.js) return out;
+  if (S.t >= ph.je) out.last = n - 1;
+  else {
+    const x = (S.t - ph.js) / (ph.je - ph.js) * n, j = Math.min(n - 1, Math.floor(x)), fr = x - j;
+    out.head = j; out.fr = fr; out.press = Math.max(0, 1 - Math.abs(fr - .5) * 5); out.last = fr >= .5 ? j : j - 1;
+  }
+  if (out.last >= 0) { const i = roundCards[r][b * 16 + out.last]; out.bits = VB[i]; out.good = VG[i] === 1; }
+  return out;
+}
+// where the stamp head is: over its current card, gliding in from the previous one
+function headPos(L, b, B) {
+  const a = L.jcard(b * 16 + Math.max(0, B.head - 1)), z = L.jcard(b * 16 + B.head), u = B.head > 0 ? ease(clamp(B.fr / .35)) : 1;
+  return { x: lerp(a.x + a.w / 2, z.x + z.w / 2, u), y: lerp(a.y + a.h / 2, z.y + z.h / 2, u) };
+}
+// a test lamp: 'off', 'flick' (reading), 'pass', 'fail' (the last card stamped)
+function lampState(S, B, t, b) {
+  if (S.jPhase === 'read') return ((Math.floor(S.now / 110) * 7 + t * 13 + b * 5) % 5) < 2 ? 'flick' : 'off';
+  if ((S.jPhase === 'stamp' || S.jPhase === 'send') && B.last >= 0) return (B.bits >> t & 1) ? 'fail' : 'pass';
+  return 'off';
+}
+function benchStatus(S, B, short) {
+  if (!S.done && B.n === 0) return 'no cards this round';
+  const p = S.jPhase;
+  return p === 'stamp' ? (short ? `stamped ${B.last + 1}/${B.n}` : `stamped ${B.last + 1} of ${B.n}`) : p === 'read' ? `reading ${B.n} cards` : p === 'feed' ? `taking in ${B.n}` : p === 'send' ? 'sent to the pile'
+    : p === 'sorting' ? (short ? 'idle (step 3 next)' : 'idle · family sorting (step 3)') : p === 'done' ? 'stopped' : 'waiting for cards';
+}
+let LAMP_NAMES = ['ASKED', 'WORKS', 'NEW', 'Q 3+'];
+function sorterStatus(S, st) {
+  const ST = D.settings || {};
+  if (S.done && S.post && S.post.key === 'final') return 'THE PILE HAS STOPPED · FINAL CHECK SORT (REPORT ONLY)';
+  if (S.done) return 'STOPPED: ' + String(D.stopped || '').toUpperCase();
+  const c = st.cur;
+  if (!c) return st.k === 0 ? `WAITING FOR ${ST.firstSort} IDEAS · ${S.nPile} SO FAR` : `IDLE · FILES AGAIN AT ${ST.sortEvery} UNFILED`;
+  const E = EV[c.e], nNew = E.ideas - st.unf, calls = Math.ceil(nNew / (ST.fileChunk || 30));
+  if (c.ph === 'rule') return `READING ${E.ideas} IDEAS · WRITING THE RULE`;
+  if (c.ph === 'fams') return `LISTING THE FIRST ${E.after} FAMILIES`;
+  if (c.ph === 'file') return `FILING ${nNew} NEW IDEAS (${calls} CALLS OF ≤${ST.fileChunk || 30})`.replace('≤', 'UP TO ');
+  if (c.ph === 'newfam') return `${st.none} IN NONE (LIMIT ${ST.noneLimit}) · ${E.after - E.before} NEW FAMILIES`;
+  return `REFILING THE NONE BIN INTO ALL ${E.after}`;
+}
+
+// ---------- schedules: the replay's clock (periodic: each round its own fixed length) and the run's real times ----------
+let SCH = {};
+function buildSchedules() {
+  const real = D.rounds.map(rd => {
+    const calls = rd.calls.map(c => ({ s: c.s, e: c.e }));
+    return { start: Math.min(...calls.map(c => c.s)), judge: Math.max(...calls.map(c => c.e)), calls };
+  });
+  const gaps = real.slice(1).map((x, i) => x.start - real[i].judge).sort((a, b) => a - b);
+  const med = gaps[Math.floor(gaps.length / 2)] || 60;
+  real.forEach((x, r) => { x.end = r < real.length - 1 ? real[r + 1].start : x.judge + med; });
+  // judging alone: the gap after rounds with no family sorting
+  const plain = real.slice(0, -1).filter((x, r) => !sortAfter[r]).map(x => x.end - x.judge).sort((a, b) => a - b);
+  JMED = plain[Math.floor(plain.length / 2)] || med;
+  real.forEach(x => { x.jend = x.end; });
+  let T = 0;
+  const periodic = D.rounds.map((rd, r) => {
+    const e = evOfRound[r], E = EV[e], extra = e < 0 ? 0 : E.first ? 3.2 : E.newFams ? 2 : 1.2;
+    const x = { start: T, judge: T + .4, jend: T + 1, end: T + 1 + extra, calls: rd.calls.map(() => ({ s: T, e: T + .4 })) };
+    T = x.end; return x;
+  });
+  SCH = { real, periodic };
+}
+const sched = () => SCH.periodic;
+function unitsPerSec() {
+  return 1 / Math.pow(10, 1 - 1.5 * speedV / 100);
+}
+function speedLabel() {
+  return `${(1 / unitsPerSec()).toFixed(1)} s / round`;
+}
+function findRound(t, S = sched()) {
+  let lo = 0, hi = S.length - 1;
+  if (t < S[0].start) return 0;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (S[mid].start <= t) lo = mid; else hi = mid - 1; }
+  return lo;
+}
+// ---------- step 0, research: the real products the session's research kept, shown before any ideas ----------
+const resItems = () => (D && D.research && D.research.items) || ((D && D.products) || []).map(t => ({ t }));
+const researchOk = () => resItems().length > 0;
+// a few seconds, a little longer for long lists
+const resLen = () => !researchOk() ? 0 : clamp(.8 + resItems().length / 25, 1.2, 3);
+const resStart = () => sched()[0].start - resLen();
+const resP = t => clamp((t - resStart()) / Math.max(1e-6, resLen()));
+const researchOn = S => researchOk() && !!S && S.t < sched()[0].start;
+const startT = () => resStart() - .5 * unitsPerSec();
+const POST = ['final', 'discover', 'file', 'split', 'coarsen', 'table'];
+// view 5 needs the export's good families (and a table, since it comes after the post-pile steps)
+const galleryOk = () => !!(D && D.measure && D.goodFams && D.goodFams.length);
+const postKeys = () => { const A = D.after, G = galleryOk() ? ['gallery'] : []; if (!A || !A.dr) return [...POST, ...G]; return [...POST, 'arms', 'verdict', 'result', ...G]; }; // one stop (20 Nov): no extension stage; the table the arms saw appears with them
+const postSeg = () => (SCH.post && SCH.post.periodic) || [];
+const endT = () => { const P = postSeg(); return P.length ? P[P.length - 1].end : sched()[R - 1].end; };
+function postPhase(t) { const P = postSeg(); for (let j = 0; j < P.length; j++) if (t < P[j].end || j === P.length - 1) return { key: P[j].key, j, p: clamp((t - P[j].start) / (P[j].end - P[j].start)) }; return null; }
+// After the pile stops: the final check sort (report only), then the measuring table. Real time uses the stage files'
+// times; periodic gives each stage a fixed length.
+function buildPost() {
+  const M = D.measure; SCH.post = { periodic: [], real: [] };
+  if (!M) return;
+  // The extension (the pile running on to diminishing returns) and the three arms are idea generation, so they get time
+  // at about the pile's own pace per idea, squeezed for runs with very many; step 5 is a resting state at the end.
+  const A = D.after, perIdea = (SCH.periodic[R - 1].end - SCH.periodic[0].start) / Math.max(1, N);
+  const extN = A && A.dr ? Math.max(0, A.dr.ideas - A.pileEnd) : 0, armN = A && A.dr ? ['gap', 'map', 'fam', 'pile'].reduce((n, k) => n + ((A[k] || []).length), 0) : 0;
+  const per = { final: 1.2, discover: 2.2, file: 3.2, split: .8, coarsen: 3.2, table: 2.5, extend: clamp(extN * perIdea, 4, 30), arms: clamp(armN * perIdea, 6, 20), verdict: 3, result: 5, gallery: .4 };
+  const keys = postKeys();
+  let T = SCH.periodic[R - 1].end; for (const k of keys) { SCH.post.periodic.push({ key: k, start: T, end: T + per[k] }); T += per[k]; }
+  // real time: stage files' times where known; the arms' own call spans (they ran one after another)
+  const t = M.times || {}, at = (D.after && D.after.times) || {}, len = x => x ? Math.max(60, x[1] - x[0]) : 0;
+  let prev = SCH.real[R - 1].end;
+  for (const k of keys) {
+    let e = k === 'table' ? prev + 900 : k === 'extend' ? prev + (len(at.extend) || 1800) : k === 'arms' ? prev + (len(at.gap) + len(at.map) || 1800) : k === 'verdict' ? prev + 1200 : k === 'result' ? prev + 1800 : k === 'gallery' ? prev + 1800 : t[k];
+    if (!(e > prev + 60)) e = prev + 600; SCH.post.real.push({ key: k, start: prev, end: e }); prev = e;
+  }
+}
+// After the 4 calls: cards fed to the judge, read, stamped, sent to the pile; then (real time, filing rounds) sorting.
+// Codex returns a call's 16 verdicts at once; the stamping is spread out only so it can be followed.
+function phases(r, sp) {
+  const x = sched()[r], gap = x.jend - x.judge, sort = !!sortAfter[r];
+  const trans = Math.min(.3 * gap, Math.max(.08 * gap, .6 * sp));
+  let je = x.jend - trans;
+  const JW = je - x.judge;
+  const feedD = Math.min(.25 * JW, Math.max(.05 * JW, .45 * sp)), stampD = Math.min(.45 * JW, Math.max(.15 * JW, 1.4 * sp));
+  return { judge: x.judge, jf: x.judge + feedD, js: je - stampD, je, tr: je + trans, end: x.end, sort };
+}
+const benchN = (r, b) => b ? Math.max(0, roundOut[r] - 16) : Math.min(16, roundOut[r]);
+const stampTime = (ph, r, k) => ph.js + ((k % 16) + .5) / benchN(r, k >= 16 ? 1 : 0) * (ph.je - ph.js);
+
+function frameState(t, now) {
+  const S = sched(), sp = unitsPerSec();
+  const idle = { started: false, load: 0, run: 0, printed: false, hist: [], out: [], dur: 0, slotP: () => 0 };
+  if (t >= S[R - 1].end) return { post: postPhase(t), t, r: R, done: true, calls: [0, 1, 2, 3].map(() => idle), nPile: N, landed: true, P: { g: gCum[R], b: bCum[R] }, gp: gCum[R], bp: bCum[R], fails: failCum[R], jPhase: 'done', feed: 0, read: 0, transfer: 1, now, realT: (() => { const ph = postPhase(t); return ph ? SCH.post.real[ph.j].start + ph.p * (SCH.post.real[ph.j].end - SCH.post.real[ph.j].start) : SCH.real[R - 1].end; })(), tokens: tokCum[R] };
+  const r = findRound(t, S), x = S[r];
+  const calls = D.rounds[r].calls.map((c, m) => {
+    const sc = x.calls[m], dur = sc.e - sc.s;
+    const le = sc.s + Math.min(.5 * dur, Math.max(.15 * dur, .3 * sp));
+    const load = clamp((t - sc.s) / (le - sc.s));
+    const n = c.hist.length || 1;
+    return { started: t >= sc.s, load, run: clamp((t - le) / (sc.e - le)), printed: t >= sc.e, hist: c.hist, out: c.out,
+      dur: c.e - c.s, slotP: k => clamp((load - k / n * .6) / .4) };
+  });
+  while (calls.length < 4) calls.push(idle);
+  const ph = phases(r, sp);
+  const feed = clamp((t - ph.judge) / (ph.jf - ph.judge)), read = clamp((t - ph.jf) / (ph.js - ph.jf)), transfer = clamp((t - ph.je) / (ph.tr - ph.je));
+  const landed = t >= ph.tr, e = ease(transfer);
+  const jPhase = t < ph.judge ? 'wait' : t < ph.jf ? 'feed' : t < ph.js ? 'read' : t < ph.je ? 'stamp' : t < ph.tr ? 'send' : ph.sort ? 'sorting' : 'wait';
+  const f = clamp((t - x.start) / (x.end - x.start)), rx = SCH.real[r];
+  const realT = rx.start + f * (rx.end - rx.start);
+  let tokens = tokCum[r]; D.rounds[r].calls.forEach((c, m) => { if (calls[m].printed) tokens += c.tok; });
+  const k = landed ? r + 1 : r;
+  return { r, done: false, calls, ph, feed, read, transfer, landed, jPhase, nPile: cum[k], P: { g: gCum[r] + gOut[r] * e, b: bCum[r] + bOut[r] * e },
+    gp: gCum[k], bp: bCum[k], fails: failCum[k], stampAt: kk => stampTime(ph, r, kk), t, now, realT, tokens };
+}
+// a card's verdict is known once it has been stamped
+function judged(i, S) {
+  if (!S) return false;
+  if (i < S.nPile) return true;
+  return roundOf[i] === S.r && S.ph && S.t >= S.stampAt(kOf[i]);
+}
+
+// ---------- the measuring table: fine values ordered by their group, so coarsening closes up bands ----------
+let MS = null;
+function buildMeasure() {
+  const M = D.measure; if (!M) return;
+  const axis = (map, ng) => {
+    const order = map.map((g, i) => [g || ng + 1, i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[1]);
+    const rank = new Int16Array(map.length); order.forEach((f, k) => { rank[f] = k; });
+    const start = new Array(ng + 2).fill(0), count = new Array(ng + 2).fill(0);
+    map.forEach(g => { count[g || ng + 1]++; });
+    for (let g = 2; g <= ng + 1; g++) start[g] = start[g - 1] + count[g - 1];
+    const pos = new Int16Array(map.length); order.forEach(f => { pos[f] = rank[f] - start[map[f] || ng + 1]; });
+    return { rank, start, count, pos, n: map.length, ng };
+  };
+  MS = { H: axis(M.hMap, M.hg.length), W: axis(M.wMap, M.wg.length), cells: new Map(), prods: new Map(), maxCell: 1 };
+  const key = (h, w) => h + '.' + w;
+  M.fine.forEach(([h, w], i) => { if (!h || !w) return; const k = key(M.hMap[h - 1], M.wMap[w - 1]); if (!MS.cells.has(k)) MS.cells.set(k, []); MS.cells.get(k).push(i); });
+  M.products.forEach(([h, w], j) => { if (!h || !w) return; const k = key(M.hMap[h - 1], M.wMap[w - 1]); if (!MS.prods.has(k)) MS.prods.set(k, []); MS.prods.get(k).push(j); });
+  MS.slot = new Int16Array(N).fill(-1);
+  for (const xs of MS.cells.values()) { xs.forEach((i, k) => { MS.slot[i] = k; }); MS.maxCell = Math.max(MS.maxCell, xs.length); }
+  MS.onTable = M.fine.filter(([h, w]) => h && w).length;
+  let filled = 0, good = 0, gaps = 0;
+  for (let h = 1; h <= M.hg.length; h++) for (let w = 1; w <= M.wg.length; w++) { const xs = MS.cells.get(key(h, w)) || []; if (xs.length) filled++; if (xs.some(i => VG[i])) good++; if (!xs.length && !MS.prods.has(key(h, w))) gaps++; }
+  Object.assign(MS, { filled, good, gaps });
+}
+
+// ---------- view 5, the good families: up to 3 good ideas each, with pictures where the run has them ----------
+// GSHOW: card index -> picture status (pass | flagged | unchecked | none); GIMG: picture path -> Image, drawn once loaded
+const GSHOW = new Map(), GIMG = new Map(), GPIC = new Map();
+// one tile per family, all of them, in two bands that scroll inside the panel; a click opens that family's detail
+let galHits = [], galOver = null, galScroll = 0, galMaxScroll = 0, galArea = null;
+// where a family's good ideas came from, one dot each, in this fixed order: the pile before the stop (neutral, the
+// baseline), the plain pile after it (the same grey, hollow: same process, later), then the three steering arms
+// (hues checked on the panel's #0f3d6e: all pairs apart under colour-blindness, 3:1 contrast or better)
+const GAL_SRC = ['b', 'p', 'g', 'm', 'f'], GAL_ARMS = ['p', 'g', 'm', 'f'];
+const GAL_SRC_NAME = { b: 'PILE, BEFORE THE STOP', p: 'MORE OF THE SAME', g: 'FILL THE GAPS', m: 'NOVELTY CELLS', f: 'NOVELTY FAMILIES' };
+const GAL_COL = { b: '#8fa8c4', p: '#8fa8c4', g: '#00a888', m: '#9887ef', f: '#e76624' };
+// exports without the final sort over everything have no sources: every good idea is the pile's
+const galSrc = g => g.src || { b: g.nGood || g.members.length };
+function galDot(c, s, x, y, d) {
+  if (s === 'p') { c.strokeStyle = GAL_COL.p; c.lineWidth = 1.4; c.strokeRect(x + .7, y + .7, d - 1.4, d - 1.4); }
+  else { c.fillStyle = GAL_COL[s]; c.fillRect(x, y, d, d); }
+}
+// view 3's mark for real products in a cell: a solid coral tag with dark text (the long label if it fits, else the short one)
+function prodTag(c, x, y, maxW, long, short) {
+  const f = BP.mono(9); c.font = f; const t = c.measureText(long).width + 8 <= maxW ? long : short, w = Math.min(maxW, c.measureText(t).width + 8);
+  c.fillStyle = '#ff9d7a'; c.fillRect(x, y, w, 11); text(c, t, x + 4, y + 8.5, f, '#14243c');
+}
+// view 5's ideas: the pile's cards, or (final sort over everything) an arm's or a late pile idea, at i = -(k+1) in D.xcards
+const cardAt = i => i >= 0 ? D.cards[i] : D.xcards[-i - 1], vgAt = i => i >= 0 ? VG[i] : 1, FILED = () => D.galFiled || D.filed;
+const ARM_NAME = { p: 'MORE OF THE SAME', g: 'FILL THE GAPS', m: 'NOVELTY CELLS', f: 'NOVELTY FAMILIES' };
+// where each good family's ideas sit on the counting table, for the family detail's mini-table: fams[j]: { all, good:
+// cell -> count, n: its ideas on the table, home: the cell with most of its good ideas (ties: most ideas, then the lower
+// cell) }; off: families with none of its ideas on the table
+function galHomes() {
+  if (D._gh) return D._gh;
+  const M = D.measure, F = D.goodFams || [], byF = new Map(F.map((g, j) => [g.f, j]));
+  const fams = F.map(() => ({ all: new Map(), good: new Map(), n: 0, home: null })), off = [];
+  for (let i = 0; i < N; i++) {
+    const j = byF.get(FILED()[i]), fc = M.fine[i]; if (j == null || !fc || !fc[0] || !fc[1]) continue;
+    const h = M.hMap[fc[0] - 1], w = M.wMap[fc[1] - 1]; if (!h || !w) continue;
+    const k = h + '.' + w, r = fams[j]; r.n++; r.all.set(k, (r.all.get(k) || 0) + 1); if (VG[i] === 1) r.good.set(k, (r.good.get(k) || 0) + 1);
+  }
+  fams.forEach((r, j) => {
+    let best = null, bs = null;
+    const better = (a, b) => { for (let q = 0; q < a.length; q++) if (a[q] !== b[q]) return a[q] > b[q]; return false; };
+    for (const [k, n] of r.all) { const [h, w] = k.split('.').map(Number), sc = [r.good.get(k) || 0, n, -w, -h]; if (!bs || better(sc, bs)) { best = k; bs = sc; } }
+    r.home = best; if (!best) off.push(j);
+  });
+  return D._gh = { fams, off };
+}
+const galCellName = k => { const [h, w] = k.split('.').map(Number), M = D.measure; return `${M.wg[w - 1].n} × ${M.hg[h - 1].n}`; };
+const galTile = k => k && /^fam:(\d+)$/.test(k) ? +k.slice(4) : null;
+const galStatus = (g, k) => g.pics && g.pics[k] ? (g.status && g.status[k]) || 'unchecked' : 'none';
+function buildGallery() {
+  GSHOW.clear(); GPIC.clear(); galOver = null;
+  // exports from before 18 Nov have no good-idea count: count the family's good ideas from the filing, then order
+  // the families strongest first
+  for (const g of D.goodFams || []) if (g.nGood == null) { let c = 0; for (let i = 0; i < N; i++) if (D.filed[i] === g.f && VG[i] === 1) c++; g.nGood = c || g.members.length; }
+  if (D.goodFams) D.goodFams.sort((a, b) => Number(!!b.isNew) - Number(!!a.isNew) || b.nGood - a.nGood || a.f - b.f);
+  for (const g of D.goodFams || []) g.members.forEach((m, k) => {
+    const pic = g.pics && g.pics[k]; GSHOW.set(m.i, galStatus(g, k));
+    if (pic) GPIC.set(m.i, { pic, full: (g.full && g.full[k]) || pic });
+    if (pic && !GIMG.has(pic) && typeof Image !== 'undefined') { const im = new Image(); im.src = DATA + pic; GIMG.set(pic, im); }
+  });
+}
+const picReady = p => { const im = p && GIMG.get(p); return im && im.complete && im.naturalWidth > 0 ? im : null; };
+
+// ---------- after diminishing returns: the three arms on the table at that point ----------
+let AF = null;
+function buildAfter() {
+  AF = null; const A = D.after; if (!A || !A.dr) return;
+  const key = l => l.join('.'), off = l => l.includes(0);
+  AF = { goodAtDr: new Set(A.goodAtDr), covered: new Set(A.covered), arms: [] };
+  for (const arm of ['pile', 'gap', 'map', ...(A.fam ? ['fam'] : [])]) {
+    const xs = A[arm]; if (!xs) { AF.arms.push({ arm, xs: null }); continue; }
+    const slot = new Map(), slots = xs.map(x => { const k = key(x.l), n = slot.get(k) || 0; slot.set(k, n + 1); return n; });
+    const newCells = new Map(); xs.forEach(x => { const k = key(x.l); if (x.g && !off(x.l) && !AF.goodAtDr.has(k)) { if (!newCells.has(k)) newCells.set(k, []); newCells.get(k).push(x); } });
+    const different = new Set([...newCells].filter(([, ys]) => ys.some(y => y.d)).map(([k]) => k));
+    AF.arms.push({ arm, xs, slots, maxSlot: Math.max(1, ...slot.values()), newCells, different, good: xs.filter(x => x.g).length, offT: xs.filter(x => off(x.l)).length,
+      hits: arm === 'gap' ? xs.filter(x => key(x.l) === key(x.tg)).length : 0 });
+  }
+}
+
+// ---------- families: where every card is at this moment ----------
+// An event (a filing round) runs: first event: rule → families → file; later: file [→ new families → refile].
+function famState(S) {
+  if (S.done) return { k: EV.length, cur: null };
+  let k = 0; while (k < EV.length && EV[k].round < S.r) k++;
+  const e = evOfRound[S.r];
+  if (S.jPhase !== 'sorting' || e < 0) return { k, cur: null };
+  const E = EV[e], u = clamp((S.t - S.ph.tr) / (S.ph.end - S.ph.tr));
+  const seg = E.first ? [['rule', 0, .4], ['fams', .4, .55], ['file', .55, 1]] : E.newFams ? [['file', 0, .45], ['newfam', .45, .6], ['refile', .6, 1]] : [['file', 0, 1]];
+  for (const [ph, a, b] of seg) if (u < b || b === 1) return { k, cur: { e, ph, p: clamp((u - a) / (b - a)), u } };
+}
+const locAfter = (i, k) => FE[i] >= k ? 'U' : CE[i] >= 0 && CE[i] < k ? 'F' : 'N';
+function famFrame(S) {
+  const st = famState(S), { k, cur } = st, nF = D.fams ? D.fams.length : 0;
+  st.unf = k > 0 ? EV[k - 1].ideas : 0;
+  const mid = !!cur && cur.ph !== 'rule' && cur.ph !== 'fams';
+  st.loc = i => { if (mid && FE[i] === k) return CE[i] === k && DIRECT[i] ? 'F' : 'N'; return locAfter(i, k); };
+  st.famCount = new Int16Array(nF + 1); st.famGood = new Int16Array(nF + 1); st.mv = new Map();
+  const n = S.landed || S.done ? S.nPile : cum[Math.min(S.r + 1, R)];
+  for (let i = 0; i < n; i++) {
+    if (cur && cur.ph === 'file' && FE[i] === k) st.mv.set(i, st.mv.size);
+    if (cur && cur.ph === 'refile' && CE[i] === k && !DIRECT[i]) st.mv.set(i, st.mv.size);
+  }
+  st.M = Math.max(1, st.mv.size);
+  st.pj = i => { const j = st.mv.get(i); return j === undefined ? 1 : clamp((cur.p - j / st.M * .6) / .4); };
+  let none = 0, unf = 0;
+  for (let i = 0; i < n; i++) {
+    const l = st.loc(i), moving = st.mv.has(i), landed = !moving || st.pj(i) >= 1;
+    let w = l;
+    if (moving && !landed) w = cur.ph === 'file' ? 'U' : 'N';
+    if (w === 'U') unf++; else if (w === 'N') none++; else { const f = D.filed[i]; st.famCount[f]++; if (VG[i]) st.famGood[f]++; }
+  }
+  st.none = none; st.unfN = unf;
+  st.vis = f => {
+    if (famEv[f] < k) return 1;
+    if (!cur || famEv[f] !== k) return 0;
+    const E = EV[k], j = f - 1 - E.before, m = Math.max(1, E.after - E.before);
+    if (E.first) return cur.ph === 'rule' ? 0 : cur.ph === 'fams' ? clamp(cur.p * m * 1.1 - j) : 1;
+    return cur.ph === 'file' ? 0 : cur.ph === 'newfam' ? clamp(cur.p * m * 1.1 - j) : 1;
+  };
+  return st;
+}
+
+// ---------- sound: a synthesized cha-chunk, and a stamp ----------
+let ac = null, noiseBuf = null, soundOn = true, lastChunk = 0, lastStamp = 0;
+function ensureAudio() {
+  try {
+    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); const len = ac.sampleRate * .3; noiseBuf = ac.createBuffer(1, len, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; }
+    if (ac.state === 'suspended') ac.resume();
+  } catch (e) { ac = null; }
+}
+function env(g, t, peak, dec) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + dec); }
+function chachunk(vol = 1) {
+  if (!soundOn || !ac || ac.state !== 'running') return;
+  const now = ac.currentTime; if (now - lastChunk < .05) return; lastChunk = now;
+  const n1 = ac.createBufferSource(); n1.buffer = noiseBuf; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = .9;
+  const g1 = ac.createGain(); env(g1, now, .28 * vol, .055); n1.connect(bp).connect(g1).connect(ac.destination); n1.start(now); n1.stop(now + .08);
+  const t2 = now + .085;
+  const o = ac.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(150, t2); o.frequency.exponentialRampToValueAtTime(40, t2 + .15);
+  const g2 = ac.createGain(); env(g2, t2, .55 * vol, .19); o.connect(g2).connect(ac.destination); o.start(t2); o.stop(t2 + .22);
+  const n2 = ac.createBufferSource(); n2.buffer = noiseBuf; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700;
+  const g3 = ac.createGain(); env(g3, t2, .35 * vol, .1); n2.connect(lp).connect(g3).connect(ac.destination); n2.start(t2); n2.stop(t2 + .12);
+}
+function stampSound(good) {
+  if (!soundOn || !ac || ac.state !== 'running') return;
+  const now = ac.currentTime; if (now - lastStamp < .035) return; lastStamp = now;
+  const n = ac.createBufferSource(); n.buffer = noiseBuf; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100;
+  const g = ac.createGain(); env(g, now, .2, .05); n.connect(lp).connect(g).connect(ac.destination); n.start(now); n.stop(now + .07);
+  const o = ac.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(240, now); o.frequency.exponentialRampToValueAtTime(70, now + .06);
+  const g2 = ac.createGain(); env(g2, now, .22, .07); o.connect(g2).connect(ac.destination); o.start(now); o.stop(now + .09);
+  if (good) { const b = ac.createOscillator(); b.type = 'triangle'; b.frequency.value = 1568; const g3 = ac.createGain(); env(g3, now + .01, .06, .28); b.connect(g3).connect(ac.destination); b.start(now); b.stop(now + .32); }
+}
+
+function clack(pitch = 1) {
+  if (!soundOn || !ac || ac.state !== 'running') return;
+  const now = ac.currentTime;
+  const o = ac.createOscillator(); o.type = 'square'; o.frequency.setValueAtTime(520 * pitch, now); o.frequency.exponentialRampToValueAtTime(260 * pitch, now + .05);
+  const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900 * pitch; bp.Q.value = 3;
+  const g = ac.createGain(); env(g, now, .12, .09); o.connect(bp).connect(g).connect(ac.destination); o.start(now); o.stop(now + .12);
+}
+let lastTick = 0;
+function tickSound() {
+  if (!soundOn || !ac || ac.state !== 'running') return;
+  const now = ac.currentTime; if (now - lastTick < .03) return; lastTick = now;
+  const n = ac.createBufferSource(); n.buffer = noiseBuf; const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3000;
+  const g = ac.createGain(); env(g, now, .05, .02); n.connect(hp).connect(g).connect(ac.destination); n.start(now); n.stop(now + .03);
+}
+
+// ---------- the judge desk: what Codex answered, counted as the run goes ----------
+// Answers per card: brief (0 whole, 1 part, 2 off) at 0-2, works (0 yes, 1 doubtful, 2 no) at 3-5, new (0 new,
+// 1 variant, 2 same) at 6-8, quality 1-5 at 9-13. A real product counts a card Codex called a variant or copy of it.
+function tallyCard(i, vc, pc) {
+  const v = D.cards[i].v; if (!v) return;
+  vc[v[0]]++; vc[3 + v[2]]++; vc[6 + v[3]]++; if (v[1] >= 1 && v[1] <= 5) vc[8 + v[1]]++;
+  if (v[3] !== 0 && v[4] >= 0 && v[4] < pc.length) pc[v[4]]++;
+}
+// One card per round is shown in full. Rounds take turns: a good card, then one failing each test (bits 1 brief,
+// 2 works, 4 new, 8 quality), preferring a card that fails only that test, and for "new" one with its product named.
+let FEAT_TYPES = [0, 1, 2, 4, 8]; const popc = b => (b & 1) + (b >> 1 & 1) + (b >> 2 & 1) + (b >> 3 & 1);
+function pickFeature(r) {
+  const cs = roundCards[r].filter(i => D.cards[i].v);
+  if (!cs.length) return -1;
+  const FT = STRICT ? FEAT_TYPES : [0, 1, 2, 4];
+  for (let d = 0; d < FT.length; d++) {
+    const t = FT[(r + d) % FT.length];
+    let xs = cs.filter(i => t === 0 ? VG[i] : VB[i] & t);
+    if (t === 4) { const named = xs.filter(i => D.cards[i].v[4] >= 0); if (named.length) xs = named; }
+    if (!xs.length) continue;
+    const m = Math.min(...xs.map(i => popc(VB[i]))); xs = xs.filter(i => popc(VB[i]) === m);
+    return xs[(r * 7) % xs.length];
+  }
+  return cs[0];
+}
+// the counts at this moment: every earlier round, plus this round's cards already stamped
+function liveTally(S) {
+  const k = S.done ? R : S.r, vc = VC[k].slice(), pc = PC[k].slice(), fails = failCum[k].slice();
+  let judgedN = cum[k], good = gCum[k];
+  if (!S.done && S.ph && S.t >= S.ph.js) roundCards[S.r].forEach(i => {
+    if (S.t < S.stampAt(kOf[i])) return;
+    tallyCard(i, vc, pc); judgedN++; if (VG[i]) good++; for (let t = 0; t < 4; t++) if (VB[i] >> t & 1) fails[t]++;
+  });
+  return { vc, pc, fails, judged: judgedN, good };
+}
+// the card on the desk: this round's once it's stamped (age in seconds since), else the last round's
+function featureNow(S) {
+  const back = r => { for (; r >= 0; r--) if (FEAT[r] >= 0) return { i: FEAT[r], age: 1e9 }; return null; };
+  if (S.done) return back(R - 1);
+  const f = FEAT[S.r];
+  if (f >= 0 && S.ph && S.t >= S.stampAt(kOf[f])) return { i: f, age: (S.t - S.stampAt(kOf[f])) / unitsPerSec(), live: true };
+  return back(S.r - 1);
+}
+
+// ---------- looks ----------
+// Each look: geometry (box/slot/tray for the machines, jbox/jcard for the judge, layout/pilePos for the pile) and
+// drawing (bg, pileFrame, judge, card, machine, thread, hud).
+const BP = { bg: '#0f3d6e', line: '#dce9f8', dim: 'rgba(220,233,248,.35)', yel: '#ffd447',
+  mono: w => `400 ${w}px "Share Tech Mono", ui-monospace, monospace`, cond: w => `700 ${w}px "Barlow Condensed", "Arial Narrow", sans-serif` };
+const blueprint = {
+  box: m => ({ x: 44 + (m % 2) * 372, y: 92 + Math.floor(m / 2) * 300, w: 352, h: 288 }),
+  slot(m, k) { const M = this.box(m), cw = (M.w - 24) / 6; return { x: M.x + 12 + (k % 6) * cw, y: M.y + 34 + Math.floor(k / 6) * 30, w: cw - 6, h: 24 }; },
+  tray(m, k) { const M = this.box(m), cw = (M.w - 24) / 8; return { x: M.x + 12 + k * cw, y: M.y + 250, w: cw - 5, h: 30 }; },
+  jm: b => ({ x: 44 + b * 372, y: 698, w: 352, h: 178 }),
+  jcard(k) { const b = k >= 16 ? 1 : 0, j = k % 16, M = this.jm(b), cw = (M.w - 24) / 8; return { x: M.x + 12 + (j % 8) * cw, y: M.y + 30 + Math.floor(j / 8) * 50, w: cw - 5, h: 46 }; },
+  panels: true,
+  gridGeom() {
+    const G = PANELS.grid, M = D.measure, TA = { x: G.x + 214, y: G.y + 150, w: 926, h: 628 };
+    const nh = M.hg.length, nw = M.wg.length, cw = TA.w / nh, ch = TA.h / nw;
+    if (!this._dd) { const a = cw * ch * .86 / MS.maxCell; let d = Math.sqrt(a); while (d > 1 && Math.floor((cw - 4) / d) * Math.floor((ch - 14) / d) < MS.maxCell) d -= .05; this._dd = d; }
+    return { G, M, TA, nh, nw, cw, ch, d: this._dd };
+  },
+  // x (or y) of fine value f on an axis, from its fine band (e = 0) to its coarse cell (e = 1)
+  axisPos(A, f, len, n, e) {
+    const g = (A === MS.H ? D.measure.hMap : D.measure.wMap)[f] || A.ng + 1, fw = len / A.n, cw = len / A.ng;
+    const fine = (A.start[g] + A.pos[f] + .5) * fw, coarse = (Math.min(g, A.ng) - 1 + (A.pos[f] + .5) / Math.max(1, A.count[g])) * cw;
+    return lerp(fine, coarse, e);
+  },
+  ideaPos(i, e) {
+    const { TA, cw, ch, d, M } = this.gridGeom(), [h, w] = M.fine[i];
+    const fx = TA.x + this.axisPos(MS.H, h - 1, TA.w, 0, 0), fy = TA.y + this.axisPos(MS.W, w - 1, TA.h, 0, 0);
+    const gh = M.hMap[h - 1], gw = M.wMap[w - 1], k = MS.slot[i], cols = Math.max(1, Math.floor((cw - 4) / d));
+    const cx = TA.x + (gh - 1) * cw + 2 + (k % cols) * d + d / 2, cy = TA.y + (gw - 1) * ch + 12 + Math.floor(k / cols) * d + d / 2;
+    return { x: lerp(fx, cx, e), y: lerp(fy, cy, e) };
+  },
+  gridPanel(c, S) {
+    const { G, M, TA, nh, nw, cw, ch, d } = this.gridGeom();
+    if (!gridOn(S)) {
+      // before the pile stops: an empty table frame
+      c.strokeStyle = BP.line; c.lineWidth = 1.6; c.strokeRect(G.x, G.y, G.w, G.h);
+      text(c, '3 · THE GRID', G.x + 14, G.y + 26, BP.cond(24), BP.line);
+      c.strokeStyle = 'rgba(220,233,248,.18)'; c.lineWidth = 1; c.strokeRect(TA.x, TA.y, TA.w, TA.h);
+      for (let h = 1; h < nh; h++) { c.beginPath(); c.moveTo(TA.x + h * cw, TA.y); c.lineTo(TA.x + h * cw, TA.y + TA.h); c.stroke(); }
+      for (let w = 1; w < nw; w++) { c.beginPath(); c.moveTo(TA.x, TA.y + w * ch); c.lineTo(TA.x + TA.w, TA.y + w * ch); c.stroke(); }
+      text(c, 'STARTS WHEN THE PILE STOPS: CODEX PLACES EVERY IDEA ON TWO FIXED AXES', TA.x + TA.w / 2, TA.y + TA.h / 2, BP.cond(22), BP.dim, 'center');
+      return;
+    }
+    const ph = S.post, key = ph.key;
+    const e = key === 'coarsen' ? easeIO(ph.p) : ['table', 'extend', 'arms', 'verdict', 'result', 'gallery'].includes(key) ? 1 : 0;
+    c.strokeStyle = BP.line; c.lineWidth = 1.6; c.strokeRect(G.x, G.y, G.w, G.h);
+    text(c, '3 · THE GRID', G.x + 14, G.y + 26, BP.cond(24), BP.line);
+    text(c, 'CODEX PLACES EVERY IDEA ON TWO AXES FIXED IN ADVANCE', G.x + 290, G.y + 26, BP.mono(12), BP.dim);
+    const A = D.after, extN = A && A.dr ? Math.max(0, A.dr.ideas - A.pileEnd) : 0;
+    const extF = key === 'extend' ? (extN + FLY) * ph.p : ['arms', 'verdict', 'result', 'gallery'].includes(key) ? extN + FLY : 0, extShown = Math.min(extN, Math.floor(extF));
+    const status = { extend: `MORE PILING BEFORE THE ARMS STARTED (THIS RUN ONLY), FILED STRAIGHT ONTO THE GRID: +${extShown} OF ${extN} IDEAS`, arms: 'THE GRID WHEN THE ARMS START', verdict: 'THE GRID WHEN THE ARMS START', result: 'THE GRID WHEN THE ARMS START', discover: 'READING THE IDEAS IN BATCHES OF 60 · LISTING THE VALUES ON EACH AXIS', file: `FILING ${MS.onTable} IDEAS AND ${M.products.length} REAL PRODUCTS ON BOTH AXES`, split: 'CATCH-ALL: DOES ANY CELL HIDE DIFFERENT FAMILIES? (REPORTED ONLY)', coarsen: `COARSENING: ${M.how.length} × ${M.what.length} VALUES TO ${M.level.replace('x', ' × ')}`, table: `THE GRID THE RUN GOES ON WITH: ${M.level.replace('x', ' × ')}` }[key] || '';
+    text(c, status, G.x + G.w - 14, G.y + 50, BP.mono(13), key === 'table' ? BP.line : BP.yel, 'right');
+    lines(c, wrap('ACROSS: ' + M.axes[0].n.toUpperCase() + ' — ' + M.axes[0].d, BP.mono(11), G.w - 28, 1), G.x + 14, G.y + 64, 14, BP.mono(11), BP.dim);
+    lines(c, wrap('DOWN: ' + M.axes[1].n.toUpperCase() + ' — ' + M.axes[1].d, BP.mono(11), G.w - 28, 1), G.x + 14, G.y + 80, 14, BP.mono(11), BP.dim);
+    // the ladder and the totals
+    const lad = `LADDER  HOW ${[M.how.length, ...M.ladder[0]].join(' > ')}   WHAT ${[M.what.length, ...M.ladder[1]].join(' > ')}`;
+    text(c, lad, G.x + 14, G.y + 50, BP.mono(12), e > 0 ? BP.yel : BP.dim);
+    if (extShown) {
+      // the extension's ideas, after the pile's own in each cell
+      // an idea is made at extF = j and lands FLY ideas later: in the air, a green card flies from the generator (the
+      // label at the foot) to its cell
+      const fill = new Map(), src = { x: G.x + G.w - 140, y: G.y + G.h - 24 }, flying = [];
+      for (let j = 0; j < extShown; j++) {
+        const i = A.pileEnd + j, [h, w, g] = A.all[i] || [0, 0, 0]; if (!h || !w) continue;
+        const k = h + '.' + w, n = (MS.cells.get(k) || []).length + (fill.get(k) || 0); fill.set(k, (fill.get(k) || 0) + 1);
+        const cols = Math.max(1, Math.floor((cw - 4) / d)), x = TA.x + (h - 1) * cw + 2 + (n % cols) * d, y = TA.y + (w - 1) * ch + 12 + Math.floor(n / cols) * d;
+        const t = clamp((extF - j) / FLY);
+        if (t < 1) { flying.push([x, y, t, g]); continue; }
+        if (y + d > TA.y + w * ch) continue;
+        c.fillStyle = g ? '#9be37a' : 'rgba(155,227,122,.45)'; c.fillRect(x + d * .1, y + d * .1, d * .8, d * .8);
+      }
+      for (const [x, y, t, g] of flying) { const e2 = ease(t), q = lerpR({ x: src.x, y: src.y, w: 16, h: 11 }, { x, y, w: d, h: d }, e2, 60); c.fillStyle = g ? '#9be37a' : 'rgba(155,227,122,.7)'; c.fillRect(q.x, q.y, q.w, q.h); }
+      const lastT = key === 'extend' && extShown > 0 && A.ext && A.ext[Math.min(extShown, A.ext.length) - 1] ? A.ext[Math.min(extShown, A.ext.length) - 1].t : '';
+      text(c, wrap(`GREEN: THE EXTENSION'S ${extShown} IDEAS${lastT ? ' · JUST MADE: ' + lastT.toUpperCase() : ''}`, BP.mono(11), 560, 1)[0] || '', G.x + G.w - 14, G.y + G.h - 10, BP.mono(11), '#9be37a', 'right');
+    }
+    if (key === 'table' || (key === 'coarsen' && ph.p > .9)) text(c, `${MS.onTable} IDEAS · ${MS.filled}/${nh * nw} CELLS FILLED · ${MS.good} GOOD · ${MS.gaps} GAPS`, G.x + G.w - 14, G.y + G.h - 10, BP.mono(12), BP.line, 'right');
+    // fine phase: how many values found so far
+    if (key === 'discover') {
+      const q = 1 - Math.pow(1 - ph.p, 2), nH = Math.round(q * M.how.length), nW = Math.round(q * M.what.length);
+      c.strokeStyle = BP.dim; c.lineWidth = 1;
+      for (let k = 0; k < nH; k++) { const x = TA.x + (k + .5) * TA.w / M.how.length; c.beginPath(); c.moveTo(x, TA.y - 8); c.lineTo(x, TA.y - 2); c.stroke(); }
+      for (let k = 0; k < nW; k++) { const y = TA.y + (k + .5) * TA.h / M.what.length; c.beginPath(); c.moveTo(TA.x - 8, y); c.lineTo(TA.x - 2, y); c.stroke(); }
+      text(c, `${nH} VALUES FOR HOW IT WORKS`, TA.x + TA.w / 2, TA.y + TA.h / 2 - 22, BP.cond(30), BP.yel, 'center');
+      text(c, `${nW} VALUES FOR WHAT KIND OF THING IT IS`, TA.x + TA.w / 2, TA.y + TA.h / 2 + 22, BP.cond(30), BP.line, 'center');
+      return;
+    }
+    // the table frame: fine bands, closing up into cells
+    c.strokeStyle = 'rgba(220,233,248,.5)'; c.lineWidth = 1; c.strokeRect(TA.x, TA.y, TA.w, TA.h);
+    const band = (A, len, g) => { const fw = len / A.n, cwid = len / A.ng; return lerp(A.start[g] * fw, (g - 1) * cwid, e); };
+    c.strokeStyle = e > .5 ? 'rgba(220,233,248,.35)' : 'rgba(220,233,248,.12)';
+    for (let g = 2; g <= nh; g++) { const x = TA.x + band(MS.H, TA.w, g); c.beginPath(); c.moveTo(x, TA.y); c.lineTo(x, TA.y + TA.h); c.stroke(); }
+    for (let g = 2; g <= nw; g++) { const y = TA.y + band(MS.W, TA.h, g); c.beginPath(); c.moveTo(TA.x, y); c.lineTo(TA.x + TA.w, y); c.stroke(); }
+    // cell shading and outlines once coarse
+    const tags = []; // real-product tags, drawn over the ideas' dots
+    if (e > .6) {
+      const a = (e - .6) / .4;
+      for (let h = 1; h <= nh; h++) for (let w = 1; w <= nw; w++) {
+        const k = h + '.' + w, xs = MS.cells.get(k) || [], x = TA.x + (h - 1) * cw, y = TA.y + (w - 1) * ch, good = xs.some(i => VG[i]);
+        if (xs.length) { c.fillStyle = `rgba(220,233,248,${(.05 + .22 * Math.sqrt(xs.length / MS.maxCell)) * a})`; c.fillRect(x + 1, y + 1, cw - 2, ch - 2); }
+        // a real product here: the cell counts as covered (coral tint and a corner mark)
+        if (MS.prods.has(k)) { c.fillStyle = `rgba(255,157,122,${.2 * a})`; c.fillRect(x + 1, y + 1, cw - 2, ch - 2); }
+        if (good) { c.globalAlpha = a; c.strokeStyle = BP.yel; c.lineWidth = 1.2; c.strokeRect(x + 1.5, y + 1.5, cw - 3, ch - 3); c.globalAlpha = 1; }
+        else if (!xs.length && !MS.prods.has(k)) { c.globalAlpha = a; c.strokeStyle = 'rgba(220,233,248,.3)'; c.setLineDash([2, 3]); c.strokeRect(x + 3.5, y + 3.5, cw - 7, ch - 7); c.setLineDash([]); c.globalAlpha = 1; }
+        if (xs.length && a > .5) text(c, String(xs.length), x + cw - 4, y + 10, BP.mono(9), good ? BP.yel : BP.dim, 'right');
+        // a real product here: a solid coral tag along the cell's foot saying how many
+        if (MS.prods.has(k) && e >= 1) { const n = MS.prods.get(k).length; tags.push([x + 3, y + ch - 14, cw - 6, n === 1 ? '1 REAL PRODUCT' : `${n} REAL PRODUCTS`, n + ' REAL']); }
+        gridHits.push([k, MR({ x, y, w: cw, h: ch })]);
+      }
+      // the axes' group names
+      c.globalAlpha = a;
+      for (let h = 1; h <= nh; h++) { const x = TA.x + (h - 1) * cw; lines(c, wrap(M.hg[h - 1].n.toUpperCase(), BP.mono(9), cw - 6, 4), x + 3, TA.y - 44, 10, BP.mono(9), BP.line); }
+      for (let w = 1; w <= nw; w++) { const y = TA.y + (w - 1) * ch; lines(c, wrap(M.wg[w - 1].n.toUpperCase(), BP.mono(10), 196, 3), G.x + 12, y + 6, 12, BP.mono(10), BP.line); }
+      c.globalAlpha = 1;
+    } else {
+      text(c, `${M.how.length} VALUES ACROSS`, TA.x, TA.y - 10, BP.mono(11), BP.dim);
+      text(c, `${M.what.length} VALUES DOWN`, G.x + 14, TA.y + 12, BP.mono(11), BP.dim);
+    }
+    // real products: hollow cells
+    M.products.forEach(([h, w], j) => {
+      if (!h || !w) return;
+      const fx = TA.x + this.axisPos(MS.H, h - 1, TA.w, 0, 0), fy = TA.y + this.axisPos(MS.W, w - 1, TA.h, 0, 0);
+      const k = M.hMap[h - 1] + '.' + M.wMap[w - 1], r = (MS.prods.get(k) || []).indexOf(j);
+      const cx = TA.x + (M.hMap[h - 1] - 1) * cw + 6 + r * 7, cy = TA.y + (M.wMap[w - 1]) * ch - 7;
+      if (e >= 1) return; // landed: the cell's tag shows it
+      c.fillStyle = '#ff9d7a'; const z = 6; c.fillRect(lerp(fx, cx, e) - z / 2, lerp(fy, cy, e) - z / 2, z, z);
+    });
+    // ideas: dots that have landed
+    const filing = key === 'file';
+    for (let i = 0; i < N; i++) {
+      const [h, w] = M.fine[i]; if (!h || !w) continue;
+      if (filing && this.flightP(i, ph.p) < 1) continue;
+      const q = this.ideaPos(i, e), z = lerp(2.4, d * .8, e);
+      c.fillStyle = VG[i] ? BP.yel : 'rgba(220,233,248,.45)'; c.fillRect(q.x - z / 2, q.y - z / 2, z, z);
+    }
+    tags.forEach(t => prodTag(c, ...t));
+    const lx = G.x + 14, ly = G.y + G.h - 18;
+    c.fillStyle = BP.yel; c.fillRect(lx, ly, 7, 7); text(c, 'GOOD IDEA', lx + 12, ly + 7, BP.mono(11), BP.dim);
+    c.fillStyle = 'rgba(220,233,248,.45)'; c.fillRect(lx + 100, ly, 7, 7); text(c, 'OTHER IDEA', lx + 112, ly + 7, BP.mono(11), BP.dim);
+    if (e < 1) { c.fillStyle = '#ff9d7a'; c.fillRect(lx + 210, ly, 7, 7); text(c, 'REAL PRODUCT (STEP 0)', lx + 222, ly + 7, BP.mono(11), BP.dim); }
+    else { prodTag(c, lx + 210, ly - 3, 40, '2 REAL', '2 REAL'); text(c, 'REAL PRODUCTS (STEP 0) IN THE CELL', lx + 256, ly + 7, BP.mono(11), BP.dim); }
+    if (e > .6) { const gx = lx + (e < 1 ? 380 : 500); c.strokeStyle = BP.yel; c.strokeRect(gx + .5, ly - 1.5, 12, 9); text(c, 'CELL WITH A GOOD IDEA', gx + 18, ly + 7, BP.mono(11), BP.dim); }
+  },
+  flightP(i, p) { return clamp((p - i / N * .7) / .3); },
+  gridFlight(c, S) {
+    // during filing: each idea flies from the pile to its place in the table
+    if (!S.post || S.post.key !== 'file') return;
+    const lay = this.layout(), M = D.measure;
+    for (let i = 0; i < N; i++) {
+      const [h, w] = M.fine[i]; if (!h || !w) continue;
+      const u = this.flightP(i, S.post.p); if (u <= 0 || u >= 1) continue;
+      const a = MP('pile', center(posOf(this, i, lay))), b = MP('grid', this.ideaPos(i, 0)), e = ease(u);
+      c.fillStyle = VG[i] ? BP.yel : 'rgba(220,233,248,.6)'; c.fillRect(lerp(a.x, b.x, e) - 2, lerp(a.y, b.y, e) - Math.sin(e * Math.PI) * 60 - 2, 4, 4);
+    }
+  },
+  afterPanel(c, S) {
+    const G = PANELS.after, A = D.after, M = D.measure, ph = S.post || { key: 'result', p: 1 }, key = ['arms', 'verdict', 'result'].includes(ph.key) ? ph.key : 'result';
+    const gen = key === 'arms' ? ph.p : 1, judged = key === 'arms' ? 0 : key === 'verdict' ? ph.p : 1;
+    if (!S.done || !S.post || S.post.j < postSeg().findIndex(q => q.key === 'arms')) {
+      // peeked at before diminishing returns: nothing to show yet
+      c.strokeStyle = BP.line; c.lineWidth = 1.6; c.strokeRect(G.x, G.y, G.w, G.h);
+      text(c, '4 · AFTER THE STOP', G.x + 14, G.y + 26, BP.cond(24), BP.line);
+      text(c, 'STARTS AFTER THE STOP', G.x + G.w / 2, G.y + G.h / 2, BP.cond(28), BP.dim, 'center'); return;
+    }
+    c.strokeStyle = BP.line; c.lineWidth = 1.6; c.strokeRect(G.x, G.y, G.w, G.h);
+    text(c, '4 · AFTER THE STOP', G.x + 14, G.y + 26, BP.cond(24), BP.line);
+    text(c, `${AF.arms.length === 4 ? 'FOUR' : 'THREE'} ARMS, THE SAME ${Math.round(A.budget / 1000)}K CLAUDE TOKENS EACH, FROM THE SAME GRID`, G.x + 330, G.y + 26, BP.mono(12), BP.dim);
+    text(c, { arms: 'GENERATING: EACH ARM UP TO THE SAME TOKENS', verdict: `CODEX JUDGES ALL ${AF.arms.length === 4 ? 'FOUR' : 'THREE'} ARMS AGAIN, TOGETHER AND SHUFFLED`, result: 'NEW GOOD CELLS: A GOOD IDEA IN A CELL THAT HAD NONE WHEN THE ARMS STARTED' }[key], G.x + G.w - 14, G.y + 50, BP.mono(12), BP.yel, 'right');
+    // one stop (20 Nov): no good-cells curve with its own stopping window here; the families chart holds the stop.
+    if (A.dr.ideas > A.pileEnd) text(c, `IN THIS RUN THE ARMS STARTED AFTER ${(A.dr.ideas - A.pileEnd).toLocaleString('en-US')} MORE IDEAS OF PLAIN PILING (IDEA ${A.dr.ideas.toLocaleString('en-US')}); THE GRIDS SHOW WHAT THEY SAW`, G.x + 14, G.y + 80, BP.mono(11), BP.dim);
+    // three tables
+    const nh = M.hg.length, nw = M.wg.length, nA = AF.arms.length, colW = (G.w - 28 - 16 * (nA - 1)) / nA, TW = colW, TH = 290;
+    const sub = { gap: 'CLAUDE AIMS EACH DESIGN AT AN EMPTY CELL', map: 'THE PILE\'S PROMPT, SHOWN THE COVERED CELLS', fam: 'THE PILE\'S PROMPT, SHOWN THE FAMILIES REACHED', pile: 'THE SAME PILE, CONTINUED' };
+    AF.arms.forEach((R4, j) => {
+      const x0 = G.x + 14 + j * (colW + 16), y0 = G.y + 224, cw = TW / nh, ch = TH / nw, isBase = R4.arm === 'pile';
+      text(c, ARM[R4.arm].toUpperCase(), x0, G.y + 196, BP.cond(20), isBase ? BP.dim : BP.line);
+      text(c, sub[R4.arm], x0, G.y + 213, BP.mono(10), BP.dim);
+      c.strokeStyle = isBase ? 'rgba(220,233,248,.3)' : 'rgba(220,233,248,.55)'; c.lineWidth = 1; c.strokeRect(x0, y0, TW, TH);
+      if (!R4.xs) { text(c, 'NOT RUN FOR THIS BRIEF', x0 + TW / 2, y0 + TH / 2, BP.cond(18), BP.dim, 'center', 'middle'); return; }
+      // the table at diminishing returns
+      for (let h = 1; h <= nh; h++) for (let w = 1; w <= nw; w++) {
+        const k = h + '.' + w, x = x0 + (h - 1) * cw, y = y0 + (w - 1) * ch;
+        if (AF.covered.has(k)) { c.fillStyle = 'rgba(220,233,248,.07)'; c.fillRect(x + .5, y + .5, cw - 1, ch - 1); }
+        if (AF.goodAtDr.has(k)) { c.strokeStyle = 'rgba(255,212,71,.3)'; c.strokeRect(x + 1.5, y + 1.5, cw - 3, ch - 3); }
+        if (R4.newCells.has(k) && judged > 0) {
+          const ys = R4.newCells.get(k), first = Math.min(...ys.map(q => R4.xs.indexOf(q))) / R4.xs.length;
+          if (judged >= first) { c.fillStyle = 'rgba(255,212,71,.55)'; c.fillRect(x + 1, y + 1, cw - 2, ch - 2); c.strokeStyle = BP.yel; c.lineWidth = 2; c.strokeRect(x + 1, y + 1, cw - 2, ch - 2); c.lineWidth = 1; }
+        }
+        afterHits.push([R4.arm + '|' + k, MR({ x, y, w: cw, h: ch })]);
+      }
+      // gap-filling's targets
+      if (R4.arm === 'gap' && key === 'arms') { c.strokeStyle = 'rgba(255,212,71,.6)'; c.setLineDash([2, 2]); new Set(R4.xs.map(q => q.tg.join('.'))).forEach(k => { const [h, w] = k.split('.').map(Number); if (h && w) { c.beginPath(); c.arc(x0 + (h - .5) * cw, y0 + (w - .5) * ch, Math.min(cw, ch) * .38, 0, 7); c.stroke(); } }); c.setLineDash([]); }
+      // the arm's ideas: each is made (born) and flies FLY ideas' time from the arm's generator, top right of its table,
+      // to its cell
+      const len = R4.xs.length, nf = key === 'arms' ? gen * (len + FLY) : len + FLY, n = Math.min(len, Math.floor(nf));
+      const dd = Math.max(1.6, Math.min(4, Math.sqrt(cw * ch / (R4.maxSlot + 1)) * .8)), cols = Math.max(1, Math.floor((cw - 2) / dd)), src = { x: x0 + TW - 26, y: G.y + 200, w: 18, h: 12 };
+      if (key === 'arms') { c.strokeStyle = n < len ? BP.yel : BP.dim; c.lineWidth = 1; c.strokeRect(src.x - 6, src.y - 6, 30, 22); text(c, 'GEN', src.x + 9, src.y + 9, BP.mono(9), n < len ? BP.yel : BP.dim, 'center'); }
+      for (let q = 0; q < n; q++) {
+        const x = R4.xs[q], [h, w] = x.l, t = clamp((nf - q) / FLY);
+        const sl = R4.slots[q], px = h && w ? x0 + (h - 1) * cw + 1 + (sl % cols) * dd : x0 + TW + 4, py = h && w ? y0 + (w - 1) * ch + 1 + Math.floor(sl / cols) * dd : y0 + TH - 10;
+        if (t < 1) { const qq = lerpR(src, { x: px, y: py, w: dd * 2, h: dd * 2 }, ease(t), 30); c.fillStyle = '#ffffff'; c.fillRect(qq.x, qq.y, qq.w, qq.h); continue; }
+        if (!h || !w || py + dd > y0 + w * ch) continue;
+        const shown = judged * len > q;
+        c.fillStyle = shown ? (x.g ? '#fff3c4' : 'rgba(220,233,248,.35)') : 'rgba(220,233,248,.75)'; c.fillRect(px, py, dd * .85, dd * .85);
+      }
+      // score
+      const sy = y0 + TH + 26, done = judged >= 1;
+      text(c, `${n} IDEAS${done ? ` · ${R4.good} GOOD (${Math.round(100 * R4.good / Math.max(1, R4.xs.length))}%)` : ''}${R4.arm === 'gap' && done ? ` · ${R4.hits} ${nA > 3 ? "ON TARGET" : "LANDED WHERE AIMED"}` : ''}`, x0, sy, BP.mono(11), key === 'arms' && n < len ? BP.yel : BP.dim);
+      if (key === 'arms' && n > 0) { lines(c, wrap('JUST MADE: ' + R4.xs[n - 1].t.toUpperCase(), BP.mono(11), TW, 2), x0, sy + 10, 13, BP.mono(11), BP.line); return; }
+      const nc = judged > 0 ? [...R4.newCells].filter(([, ys]) => judged >= Math.min(...ys.map(q => R4.xs.indexOf(q))) / R4.xs.length).length : 0;
+      text(c, judged > 0 ? String(nc) : '?', x0, sy + 40, BP.cond(40), nc ? BP.yel : BP.dim);
+      text(c, 'NEW GOOD CELLS', x0 + 34 + (nc > 9 ? 18 : 0), sy + 26, BP.mono(12), nc ? BP.yel : BP.dim);
+      if (done) text(c, `${R4.different.size} OF A DIFFERENT FAMILY · ${R4.offT} OFF THE GRID`, x0 + 34 + (nc > 9 ? 18 : 0), sy + 41, BP.mono(10), BP.dim);
+      // the new good cells, readable
+      if (judged > 0) {
+        let y = sy + 64; const items = [...R4.newCells].filter(([, ys]) => judged >= Math.min(...ys.map(q => R4.xs.indexOf(q))) / R4.xs.length);
+        items.slice(0, 5).forEach(([k, ys]) => {
+          lines(c, wrap(cellName(k).toUpperCase(), BP.mono(10), TW, 1), x0, y - 9, 12, BP.mono(10), BP.yel);
+          lines(c, wrap(ys.map(q => q.t).join('; '), BP.mono(11), TW, 1), x0, y + 4, 13, BP.mono(11), BP.line);
+          afterHits.push([R4.arm + '|' + k, MR({ x: x0, y: y - 10, w: TW, h: 28 })]);
+          y += 32;
+        });
+        if (items.length > 5) text(c, `+ ${items.length - 5} MORE (HOVER THE YELLOW CELLS)`, x0, y + 2, BP.mono(10), BP.dim);
+      }
+    });
+    if (!A.rejudged) text(c, 'THIS RUN HAS NO JOINT RE-JUDGING OF ALL THREE ARMS; VERDICTS ARE FROM THE GAP-FILLING COMPARISON', G.x + 14, G.y + G.h - 10, BP.mono(10), BP.dim);
+  },
+  // step 0: before any ideas, the research step's searches (where the session logged them) and the real products it
+  // kept, as tiles: title, site, what kind where the site settles it, and a summary as room allows. Tiles compact for
+  // long lists (up to ~100). At the end they fly to the judge's shelf, where step 1 uses them.
+  researchPanel(c, S) {
+    const G = PANELS.research, R0 = D.research || {}, items = resItems(), n = items.length, qs = R0.queries || [], nq = qs.length;
+    const p = resP(S.t !== undefined ? S.t : tau), shownQ = nq ? Math.min(nq, Math.floor(p / .5 * nq + 1e-9)) : 0;
+    const showAt = j => .12 + .7 * j / Math.max(1, n), shownN = items.filter((x, j) => p >= showAt(j)).length;
+    c.strokeStyle = BP.line; c.lineWidth = 1.6; c.strokeRect(G.x, G.y, G.w, G.h);
+    text(c, '0 · RESEARCH', G.x + 14, G.y + 26, BP.cond(24), BP.line);
+    text(c, 'BEFORE ANY IDEAS, THE MACHINE LOOKS FOR WHAT ALREADY EXISTS', G.x + 170, G.y + 26, BP.mono(12), BP.dim);
+    text(c, p < 1 ? `SEARCHING${nq ? ` · ${shownQ} OF ${nq} SEARCHES` : ''} · ${shownN} KEPT` : `${n} REAL PRODUCTS KEPT${nq ? ` FROM ${nq} SEARCHES` : ''}`, G.x + G.w - 14, G.y + 50, BP.mono(12), BP.yel, 'right');
+    text(c, 'BRIEF: ' + (wrap('"' + D.brief + '"', BP.mono(11), G.w - 380, 1)[0] || ''), G.x + 14, G.y + 50, BP.mono(11), BP.dim);
+    // the searches, as they ran
+    let x0 = G.x + 14;
+    if (nq) {
+      const qw = 262; text(c, 'SEARCHES', x0, G.y + 80, BP.mono(11), BP.dim);
+      let y = G.y + 92;
+      qs.forEach((q, j) => { if (j >= shownQ || y > G.y + G.h - 40) return; const ls = wrap(q, BP.mono(11), qw - 14, 2);
+        c.fillStyle = BP.yel; c.fillRect(x0, y + 3, 5, 5); lines(c, ls, x0 + 12, y, 13, BP.mono(11), j === shownQ - 1 && p < .5 ? BP.yel : BP.line); y += ls.length * 13 + 7; });
+      if (!nq) text(c, 'THIS SESSION DID NOT LOG ITS SEARCHES', x0, G.y + 92, BP.mono(11), BP.dim);
+      x0 += qw + 16;
+    }
+    // the products: the column count that keeps tiles about 3:1 and as large as fit
+    const A = { x: x0, y: G.y + 72, w: G.x + G.w - 14 - x0, h: G.h - 72 - 34 }, gap = 8;
+    let L = null;
+    for (let cols = 1; cols <= 10; cols++) { const rows = Math.ceil(n / cols), tw = (A.w - (cols - 1) * gap) / cols, th = (A.h - (rows - 1) * gap) / rows, sc = Math.min(tw, th * 3.2); if (!L || sc > L.sc) L = { cols, tw, th: Math.min(th, tw * .6), sc }; }
+    const { cols, tw, th } = L;
+    this._resRects = [];
+    items.forEach((it, j) => {
+      const a = clamp((p - showAt(j)) / .06); if (a <= 0) return;
+      const x = A.x + (j % cols) * (tw + gap), y = A.y + Math.floor(j / cols) * (th + gap), r = { x, y, w: tw, h: th };
+      c.globalAlpha = a;
+      c.fillStyle = 'rgba(255,157,122,.07)'; c.fillRect(x, y, tw, th);
+      c.strokeStyle = '#ff9d7a'; c.lineWidth = 1; c.strokeRect(x + .5, y + .5, tw - 1, th - 1);
+      const tf = BP.cond(clamp(th / 3.4, 12, 18)), lh = clamp(th / 3.4, 12, 18) + 1;
+      const tl = wrap(it.t, tf, tw - 12, th >= 70 ? 2 : 1); lines(c, tl, x + 6, y + 4, lh, tf, BP.line);
+      let yy = y + 6 + tl.length * lh;
+      if (th >= 30) {
+        const site = it.d || '', kind = it.k ? it.k.toUpperCase() : '';
+        if (kind) { c.font = BP.mono(9); const kw = c.measureText(kind).width + 8; c.fillStyle = '#ff9d7a'; c.fillRect(x + 6, yy - 1, kw, 11); text(c, kind, x + 10, yy + 8, BP.mono(9), BP.bg); text(c, wrap(site, BP.mono(10), tw - 20 - kw, 1)[0] || '', x + 12 + kw, yy + 8, BP.mono(10), '#ff9d7a'); }
+        else if (site) text(c, wrap(site, BP.mono(10), tw - 12, 1)[0] || '', x + 6, yy + 8, BP.mono(10), '#ff9d7a');
+        yy += 14;
+      }
+      const room = Math.floor((y + th - 4 - yy) / 12);
+      if (it.s && room > 0) lines(c, wrap(it.s, BP.mono(10), tw - 12, room), x + 6, yy, 12, BP.mono(10), BP.dim);
+      c.globalAlpha = 1;
+      const sr = MR(r); this._resRects[j] = sr; resHits.push([j, sr]);
+    });
+    if (p > .85) text(c, 'NEXT: THE JUDGE CHECKS EVERY IDEA AGAINST THESE (STEP 1), AND THEY GO ON THE GRID TOO (STEP 3)', G.x + G.w / 2, G.y + G.h - 12, BP.mono(12), BP.yel, 'center');
+  },
+  // the products leave for the judge's shelf (where view 1's desk will show them) as step 0 ends
+  researchFlight(c, S) {
+    if (!researchOn(S) || camKey !== 'research') return;
+    const p = resP(S.t), f = clamp((p - .86) / .14); if (f <= 0 || !this._resRects) return;
+    const SH = { x: 1204, y: 640, w: 356, h: 220 }, n = this._resRects.length, cols = 2, rows = Math.ceil(n / cols);
+    this._resRects.forEach((r, j) => { if (!r) return;
+      const t = ease(clamp(f * 1.3 - j / n * .3)), tx = SH.x + (j % cols) * (SH.w / cols), ty = SH.y + Math.floor(j / cols) * (SH.h / rows);
+      const q = { x: lerp(r.x, tx, t), y: lerp(r.y, ty, t), w: lerp(r.w, SH.w / cols - 4, t), h: lerp(r.h, Math.max(3, SH.h / rows - 2), t) };
+      c.globalAlpha = .9 * (1 - t * .3); c.strokeStyle = '#ff9d7a'; c.lineWidth = 1; c.strokeRect(q.x, q.y, q.w, q.h); c.globalAlpha = 1; });
+  },
+  // view 5: every family with a good idea, in two bands: the families new after the stop (no good idea from the pile
+  // before it), then the pile's own families, each band most good ideas first. A tile is the family's best idea's
+  // picture, its name, its count of good ideas and one dot per good idea, coloured by where it came from (the pile
+  // before the stop, then each arm). The bands scroll inside the panel (wheel or trackpad); the whole tile opens the
+  // family detail (an HTML overlay). No hover popups here. No picture: an empty frame, never a made-up one.
+  galleryPanel(c, S) {
+    const G = PANELS.gallery, F = D.goodFams || [], n = F.length;
+    const st0 = F.map(g => galStatus(g, 0)), drawn = st0.filter(x => x !== 'none').length, flagged = st0.filter(x => x === 'flagged').length;
+    galHits = [];
+    c.strokeStyle = BP.line; c.lineWidth = 1.6; c.strokeRect(G.x, G.y, G.w, G.h);
+    text(c, '5 · THE GOOD FAMILIES', G.x + 14, G.y + 26, BP.cond(24), BP.line);
+    text(c, 'NEW AFTER THE STOP FIRST, THEN THE PILE\'S FAMILIES · SCROLL FOR MORE · CLICK A FAMILY TO SEE IT IN DETAIL', G.x + 250, G.y + 26, BP.mono(12), BP.dim);
+    const FA = D.finalAll;
+    let top = 64;
+    if (FA) {
+      // where the good ideas came from: one bar, the pile then each arm, in the dots' order and colours, with a legend
+      // row under it (a swatch, the name and the count each; the arms' segments can be slivers beside a big pile)
+      const tot = {}; GAL_SRC.forEach(s => tot[s] = F.reduce((a, g) => a + (galSrc(g)[s] || 0), 0));
+      const all = GAL_SRC.reduce((a, s) => a + tot[s], 0), segs = GAL_SRC.filter(s => tot[s]);
+      const right = `${all} GOOD IDEAS · ${FA.n} FAMILIES IN THE FINAL SORT · NULL CHECK ${FA.nullN}`;
+      c.font = BP.mono(11); const rw = c.measureText(right).width;
+      const bx = G.x + 14, bw = G.w - 28 - rw - 24, gap2 = 2, unit = (bw - gap2 * (segs.length - 1)) / Math.max(1, all), by = G.y + 38;
+      let x = bx, lx = bx;
+      segs.forEach(s => {
+        const w = Math.max(2, tot[s] * unit);
+        if (s === 'p') { c.strokeStyle = GAL_COL.p; c.lineWidth = 1.6; c.strokeRect(x + .8, by + .8, Math.max(.4, w - 1.6), 12.4); }
+        else { c.fillStyle = GAL_COL[s]; c.fillRect(x, by, w, 14); }
+        x += w + gap2;
+        const lab = `${GAL_SRC_NAME[s]} ${tot[s]}`;
+        galDot(c, s, lx, by + 21, 10); text(c, lab, lx + 15, by + 30, BP.mono(11), BP.line); c.font = BP.mono(11); lx += 15 + c.measureText(lab).width + 22;
+      });
+      text(c, right, G.x + G.w - 14, by + 12, BP.mono(11), BP.dim, 'right');
+      top = 80;
+    } else {
+      galDot(c, 'b', G.x + 14, G.y + 42, 10); text(c, 'GOOD IDEAS FROM THE PILE', G.x + 29, G.y + 51, BP.mono(11), BP.line);
+      text(c, drawn ? `PICTURES FOR ${drawn} OF ${n} FAMILIES${flagged ? ` · ${flagged} FLAGGED` : ''}` : 'NO PICTURES FOR THIS RUN YET: EMPTY FRAMES', G.x + G.w - 14, G.y + 51, BP.mono(11), BP.yel, 'right');
+    }
+    if (!n) return;
+    // fixed tiles, so the bands can be longer than the panel: 6 columns, a 4:3 picture, up to 3 rows of dots
+    const A = { x: G.x + 14, y: G.y + top, w: G.w - 28 - 10, h: G.h - top - 10 }; galArea = A;
+    const cols = 6, gap = 10, tw = (A.w - (cols - 1) * gap) / cols, pw = Math.floor(tw - 16), ph = Math.floor(pw * 3 / 4);
+    const head = 44, DOT = 8, DG = 2, perRow = Math.floor((pw + DG) / (DOT + DG)), dotRows = 3, th = head + ph + 22 + dotRows * (DOT + DG) + 20, bandH = 30;
+    // place the two bands in content coordinates (y from the top of the scrolling area)
+    const items = [], bands = [];
+    let y = 0;
+    const place = (title, note, idx) => {
+      if (!idx.length) return;
+      bands.push({ y, title, note }); y += bandH;
+      idx.forEach((j, k) => items.push({ j, x: A.x + (k % cols) * (tw + gap), y: y + Math.floor(k / cols) * (th + gap) }));
+      y += Math.ceil(idx.length / cols) * (th + gap) + 8;
+    };
+    const idxNew = [], idxOld = []; F.forEach((g, j) => (g.isNew ? idxNew : idxOld).push(j));
+    place(`NEW AFTER THE STOP · ${idxNew.length}`, 'NO GOOD IDEA FROM THE PILE: EVERY ONE CAME FROM AN ARM', idxNew);
+    place(`THE PILE'S FAMILIES · ${idxOld.length}`, FA ? 'GREY = GOOD IDEAS FROM THE PILE · COLOUR = WHAT THE ARMS ADDED TO THE SAME KIND' : 'MOST GOOD IDEAS FIRST', idxOld);
+    const total = y, maxScroll = Math.max(0, total - A.h); galScroll = clamp(galScroll, 0, maxScroll); galMaxScroll = maxScroll;
+    const sy = A.y - galScroll;
+    c.save(); c.beginPath(); c.rect(A.x - 2, A.y, A.w + 4, A.h); c.clip();
+    for (const b of bands) {
+      const by = sy + b.y; if (by + bandH < A.y || by > A.y + A.h) continue;
+      text(c, b.title, A.x, by + 20, BP.cond(18), BP.line); c.font = BP.cond(18); text(c, b.note, A.x + c.measureText(b.title).width + 14, by + 19, BP.mono(11), BP.dim);
+      c.strokeStyle = BP.dim; c.lineWidth = 1; c.beginPath(); c.moveTo(A.x, by + bandH - 4.5); c.lineTo(A.x + A.w, by + bandH - 4.5); c.stroke();
+    }
+    // arriving at step 5 in playback, the families come in one after another during the hold, in band order
+    const rv = hold && hold.key === 'gallery' ? clamp((S.now - hold.t0) / (hold.ms * .7)) : 1, reveal = rv * 1.15 * Math.min(n, 36);
+    items.forEach((it, k) => {
+      if (k >= reveal && k < 36) return;
+      const g = F[it.j], x = it.x, ty = sy + it.y;
+      if (ty + th < A.y || ty > A.y + A.h) return;
+      const over = galOver === 'fam:' + it.j, nm = g.members.length, m = g.members[0];
+      // a hit only for the part of the tile that is on screen
+      const vy = Math.max(ty, A.y), vh = Math.min(ty + th, A.y + A.h) - vy;
+      if (vh > 4) galHits.push(['fam:' + it.j, MR({ x, y: vy, w: tw, h: vh })]);
+      c.fillStyle = over ? 'rgba(255,212,71,.06)' : g.isNew ? 'rgba(220,233,248,.09)' : 'rgba(220,233,248,.05)'; c.fillRect(x, ty, tw, th);
+      c.strokeStyle = over ? BP.yel : g.isNew ? BP.line : BP.dim; c.lineWidth = over || g.isNew ? 1.6 : 1; c.strokeRect(x + .5, ty + .5, tw - 1, th - 1);
+      const cnt = `${g.nGood || nm} GOOD`, cf = BP.mono(11); c.font = cf; const cw = c.measureText(cnt).width, nf = BP.cond(16);
+      // the name on up to two lines, the first one beside the count
+      const nl = wrap(g.name.toUpperCase(), nf, tw - 22 - cw, 2); nl.forEach((t, q) => text(c, t, x + 8, ty + 19 + q * 17, nf, over ? BP.yel : BP.line));
+      text(c, cnt, x + tw - 8, ty + 18, cf, BP.yel, 'right');
+      // the family's best idea's picture
+      const fr = { x: x + 8, y: ty + head, w: pw, h: ph }, st = galStatus(g, 0), im = picReady(g.pics && g.pics[0]);
+      c.fillStyle = 'rgba(10,40,75,.85)'; c.fillRect(fr.x, fr.y, fr.w, fr.h);
+      if (im) {
+        const sc = Math.min(fr.w / im.naturalWidth, fr.h / im.naturalHeight), iw = im.naturalWidth * sc, ih = im.naturalHeight * sc;
+        c.drawImage(im, fr.x + (fr.w - iw) / 2, fr.y + (fr.h - ih) / 2, iw, ih);
+        c.strokeStyle = st === 'flagged' ? BP.yel : BP.line; c.lineWidth = 1; if (st === 'flagged') c.setLineDash([5, 4]); c.strokeRect(fr.x + .5, fr.y + .5, fr.w - 1, fr.h - 1); c.setLineDash([]);
+        if (st === 'flagged') { const t = Math.max(12, fr.w / 14); c.fillStyle = BP.yel; c.beginPath(); c.moveTo(fr.x + fr.w, fr.y); c.lineTo(fr.x + fr.w, fr.y + t); c.lineTo(fr.x + fr.w - t, fr.y); c.closePath(); c.fill(); }
+      } else {
+        c.strokeStyle = BP.dim; c.lineWidth = 1; c.setLineDash([5, 4]); c.strokeRect(fr.x + .5, fr.y + .5, fr.w - 1, fr.h - 1); c.setLineDash([]);
+        c.strokeStyle = 'rgba(220,233,248,.12)'; c.beginPath(); c.moveTo(fr.x, fr.y); c.lineTo(fr.x + fr.w, fr.y + fr.h); c.moveTo(fr.x + fr.w, fr.y); c.lineTo(fr.x, fr.y + fr.h); c.stroke();
+        text(c, g.pics && g.pics[0] ? 'LOADING' : 'NO PICTURE', fr.x + fr.w / 2, fr.y + fr.h / 2 + 4, BP.mono(11), BP.dim, 'center');
+      }
+      // the best idea's title, and how many more the detail holds
+      const tf = BP.mono(11), more2 = nm > 1 ? `+${nm - 1}` : '';
+      text(c, wrap(m.t, tf, tw - 16 - (more2 ? 24 : 0), 1)[0] || '', x + 8, fr.y + fr.h + 15, tf, BP.line);
+      if (more2) text(c, more2, x + tw - 8, fr.y + fr.h + 15, BP.mono(10), BP.dim, 'right');
+      // one dot per good idea, by source; a family past 3 rows gets smaller dots, then a "+n"
+      const src = galSrc(g), dots = []; for (const s of GAL_SRC) for (let q = 0; q < (src[s] || 0); q++) dots.push(s);
+      let d = DOT, dg = DG, pr = perRow; if (dots.length > pr * dotRows) { d = 5; dg = 1; pr = Math.floor((pw + dg) / (d + dg)); }
+      const cap = pr * dotRows, shown = dots.length > cap ? cap - 1 : dots.length, dy0 = fr.y + fr.h + 24;
+      for (let q = 0; q < shown; q++) galDot(c, dots[q], x + 8 + (q % pr) * (d + dg), dy0 + Math.floor(q / pr) * (d + dg), d);
+      if (shown < dots.length) text(c, `+${dots.length - shown}`, x + 8 + (shown % pr) * (d + dg), dy0 + Math.floor(shown / pr) * (d + dg) + d, BP.mono(9), BP.dim);
+      // what the dots add up to
+      const arms = GAL_ARMS.reduce((a, s) => a + (src[s] || 0), 0), ly = ty + th - 8;
+      if (g.isNew) { // the arms' names, or just how many when they don't fit (the dots say which)
+        const ga = g.arms || []; let t1 = 'NEW · ' + ga.map(a => ARM_NAME[a]).join(' + '); c.font = BP.mono(10);
+        if (c.measureText(t1).width > tw - 16) t1 = `NEW · ${ga.length} ARMS`;
+        text(c, t1, x + 8, ly, BP.mono(10), BP.line);
+      }
+      else { const t1 = `${src.b || 0} FROM THE PILE`; text(c, t1, x + 8, ly, BP.mono(10), BP.dim); if (arms) { c.font = BP.mono(10); text(c, ` · +${arms} FROM THE ARMS`, x + 8 + c.measureText(t1).width, ly, BP.mono(10), BP.line); } }
+    });
+    c.restore();
+    // the scrollbar, when the bands are taller than the panel
+    if (maxScroll > 0) {
+      const tx = G.x + G.w - 16, tr = { y: A.y, h: A.h }, kh = Math.max(30, tr.h * A.h / total), ky = tr.y + (tr.h - kh) * (galScroll / maxScroll);
+      c.fillStyle = 'rgba(220,233,248,.08)'; c.fillRect(tx, tr.y, 5, tr.h);
+      c.fillStyle = BP.dim; c.fillRect(tx, ky, 5, kh);
+    }
+  },
+  banner(c, b, a) {
+    c.globalAlpha = a;
+    const w = 520, x = W / 2 - w / 2 + 210, y = 360;
+    c.fillStyle = 'rgba(10,40,75,.92)'; c.fillRect(x, y, w, 96); c.strokeStyle = BP.yel; c.lineWidth = 2; c.strokeRect(x, y, w, 96);
+    text(c, b.title, x + w / 2, y + 48, BP.cond(40), BP.yel, 'center');
+    text(c, b.sub, x + w / 2, y + 76, BP.mono(13), BP.line, 'center');
+    c.globalAlpha = 1;
+  },
+  focusTag(c, r, over) {
+    if (over) { c.strokeStyle = BP.yel; c.lineWidth = 1.5; c.setLineDash([5, 4]); c.strokeRect(r.x + 8, r.y + 4, r.w - 16, r.h - 8); c.setLineDash([]); }
+    const t = 'CLICK TO FOCUS ON FAMILIES', w = 230, x = r.x + r.w - 20 - w, y = r.y + 222;
+    c.fillStyle = over ? BP.yel : 'rgba(255,212,71,.14)'; c.fillRect(x, y, w, 18);
+    text(c, t, x + w / 2, y + 13, BP.mono(11), over ? BP.bg : BP.yel, 'center');
+  },
+  viewBtn(c, r, label, on) {
+    c.fillStyle = on ? BP.yel : 'rgba(255,212,71,.1)'; c.fillRect(r.x, r.y, r.w, r.h);
+    c.strokeStyle = BP.yel; c.lineWidth = 1; c.strokeRect(r.x + .5, r.y + .5, r.w - 1, r.h - 1);
+    text(c, label, r.x + r.w / 2, r.y + 14, BP.mono(11), on ? BP.bg : BP.yel, 'center');
+  },
+  miniFrame(c, p, r, label) {
+    c.fillStyle = 'rgba(15,61,110,.55)'; c.fillRect(r.x - 6, r.y - 6, r.w + 12, r.h + 12);
+    c.strokeStyle = BP.yel; c.lineWidth = 1; c.setLineDash([4, 3]); c.strokeRect(r.x - 6, r.y - 6, r.w + 12, r.h + 12); c.setLineDash([]);
+    text(c, label + (r.w < 260 ? '' : '  ·  CLICK TO ENLARGE'), r.x - 6, r.y - 12, BP.mono(11), BP.yel);
+  },
+  hp: { x: 830, y: 120, w: 726, h: 270 },
+  FB: { x: 830, y: 430, w: 726, h: 236 },
+  CV: { x: 830, y: 678, w: 470, h: 198 },
+  TB: { x: 1310, y: 678, w: 246, h: 198 },
+  layout() { return this._lay || (this._lay = splitLayout(this.hp, gCum[R], bCum[R], 1.55, 999)); },
+  pilePos(i, good, rank, lay) { return blockPos(this.hp, lay, good, rank, .16, true); },
+  chipGrid() { return this._cg || (this._cg = fitGrid({ x: 0, y: 0, w: this.FB.w - 16, h: this.FB.h - 52 }, (D.fams ? D.fams.length : 0) + 1, 4.2, .1)); },
+  chip(slot) { const g = this.chipGrid(); return { x: this.FB.x + 8 + (slot % g.cols) * g.cw, y: this.FB.y + 46 + Math.floor(slot / g.cols) * g.ch, w: g.iw, h: g.ih }; },
+  bg(c) {
+    if (!this._bg) {
+      const o = document.createElement('canvas'); o.width = W; o.height = H; const g = o.getContext('2d');
+      g.fillStyle = BP.bg; g.fillRect(0, 0, W, H);
+      for (let x = 0; x <= W; x += 20) { g.strokeStyle = x % 100 ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.12)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + .5, 0); g.lineTo(x + .5, H); g.stroke(); }
+      for (let y = 0; y <= H; y += 20) { g.strokeStyle = y % 100 ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.12)'; g.beginPath(); g.moveTo(0, y + .5); g.lineTo(W, y + .5); g.stroke(); }
+      g.strokeStyle = BP.line; g.lineWidth = 2; g.strokeRect(14, 14, W - 28, H - 28); g.lineWidth = 1; g.strokeRect(20, 20, W - 40, H - 40);
+      this._bg = o;
+    }
+    c.drawImage(this._bg, 0, 0);
+  },
+  pileFrame(c, S) {
+    const st = FS, ST = D.settings || {}, rule = D.rule;
+    // the pile: two hoppers, each drawn to its final count
+    const A = this.hp, lay = this.layout(), top = A.y + A.h - lay.rows * lay.ch - 8;
+    const gx1 = A.x + lay.cg * lay.cw + 4, bx0 = A.x + A.w - lay.cb * lay.cw - 6;
+    c.strokeStyle = BP.line; c.lineWidth = 2;
+    const hopper = (x0, x1) => { c.beginPath(); c.moveTo(x0, top - 12); c.lineTo(x0, A.y + A.h + 4); c.lineTo(x1, A.y + A.h + 4); c.lineTo(x1, top - 12); c.stroke(); };
+    hopper(A.x - 6, gx1); hopper(bx0, A.x + A.w + 6);
+    text(c, `PILE · GOOD ${S.gp}`, A.x - 6, top - 20, BP.cond(20), BP.yel);
+    text(c, `PILE · BAD ${S.bp}`, bx0, top - 20, BP.cond(20), BP.line);
+  },
+  famPanel(c, S) {
+    const st = FS, ST = D.settings || {}, rule = D.rule;
+    // the families box
+    const B = this.FB, active = !!st.cur;
+    famHits = [];
+    c.strokeStyle = BP.line; c.lineWidth = 1.6; c.strokeRect(B.x, B.y, B.w, B.h);
+    text(c, '2 · FAMILIES', B.x + 12, B.y + 21, BP.cond(20), BP.line);
+    text(c, 'SORTED BY CODEX UNDER ONE FIXED RULE', B.x + 124, B.y + 21, BP.mono(11), BP.dim);
+    text(c, sorterStatus(S, st), B.x + B.w - 12, B.y + 21, BP.mono(12), active ? BP.yel : BP.line, 'right');
+    const written = rule && (st.k > 0 || (st.cur && st.cur.ph !== 'rule'));
+    text(c, `UNFILED ${st.unfN}`, B.x + B.w - 12, B.y + 38, BP.mono(11), BP.yel, 'right');
+    const rl = written ? wrap('RULE: ' + rule.rule, BP.mono(11), B.w - 130, 1)[0] : st.cur && st.cur.ph === 'rule' ? 'RULE: BEING WRITTEN NOW' : `RULE: NOT WRITTEN YET (CODEX WRITES IT ONCE, AT ${ST.firstSort || 100} IDEAS)`;
+    text(c, rl, B.x + 12, B.y + 38, BP.mono(11), written ? BP.line : BP.dim);
+    if (written) famHits.push([-1, MR({ x: B.x + 8, y: B.y + 27, w: B.w - 130, h: 15 })]);
+    let shownF = 0, goodF = 0;
+    if (st.cur && st.cur.ph === 'rule' && rule) {
+      const full = rule.rule, shown = full.slice(0, Math.ceil(full.length * clamp(st.cur.p / .85)));
+      let left = shown.length;
+      wrap(full, BP.mono(12), B.w - 30, 9).forEach((l, j) => { const part = l.slice(0, Math.max(0, left)); left -= l.length + 1; if (part) text(c, part, B.x + 14, B.y + 64 + j * 15, BP.mono(12), BP.line); });
+      if (st.cur.p > .85) {
+        const nm = t => { const i = D.cards.findIndex(x => x.t === t); return i >= 0 ? nameOf(i) + ' ' : ''; };
+        text(c, `SAME FAMILY:  ${nm(rule.same.a)}“${rule.same.a}” + ${nm(rule.same.b)}“${rule.same.b}”`, B.x + 14, B.y + 206, BP.mono(11), BP.yel);
+        text(c, `DIFFERENT:    ${nm(rule.different.a)}“${rule.different.a}” + ${nm(rule.different.b)}“${rule.different.b}”`, B.x + 14, B.y + 222, BP.mono(11), BP.yel);
+      }
+    } else if (!st.k && !st.cur) {
+      text(c, `NO FAMILIES YET · THE FIRST SORT COMES AT ${ST.firstSort || 100} IDEAS (${S.nPile} SO FAR)`, B.x + B.w / 2, B.y + 140, BP.cond(18), BP.dim, 'center', 'middle');
+    } else {
+      // none of these
+      const z = this.chip(0);
+      c.setLineDash([3, 3]); c.strokeStyle = BP.line; c.lineWidth = 1; c.strokeRect(z.x + .5, z.y + .5, z.w - 1, z.h - 1); c.setLineDash([]);
+      text(c, z.w > 100 ? 'NONE OF THESE' : 'NONE', z.x + 4, z.y + 10, BP.mono(9), BP.line); text(c, String(st.none), z.x + z.w - 4, z.y + 10, BP.mono(9), BP.yel, 'right');
+      c.fillStyle = 'rgba(220,233,248,.35)'; c.fillRect(z.x + 4, z.y + z.h - 5, (z.w - 8) * Math.min(1, st.none / Math.max(1, ST.noneLimit || 20)), 2.5);
+      famHits.push([0, MR(z)]);
+      const nF = D.fams ? D.fams.length : 0;
+      for (let f = 1; f <= nF; f++) {
+        const a = st.vis(f); if (a <= 0) continue;
+        const q = this.chip(f), n = st.famCount[f], g = st.famGood[f], good = g > 0;
+        if (a >= 1 && n > 0) shownF++; if (good) goodF++;
+        c.globalAlpha = a;
+        c.strokeStyle = good ? BP.yel : 'rgba(220,233,248,.45)'; c.lineWidth = good ? 1.3 : 1; c.strokeRect(q.x + .5, q.y + .5, q.w - 1, q.h - 1);
+        const nmW = q.w - 26;
+        text(c, (wrap(D.fams[f - 1].n.toUpperCase(), BP.mono(9), nmW, 1)[0] || ''), q.x + 4, q.y + 10, BP.mono(9), good ? BP.yel : BP.dim);
+        text(c, String(n), q.x + q.w - 4, q.y + 10, BP.mono(9), BP.line, 'right');
+        const bw = q.w - 8;
+        c.fillStyle = 'rgba(220,233,248,.35)'; c.fillRect(q.x + 4, q.y + q.h - 5, bw * n / famMax, 2.5);
+        c.fillStyle = BP.yel; c.fillRect(q.x + 4, q.y + q.h - 5, bw * g / famMax, 2.5);
+        c.globalAlpha = 1; famHits.push([f, MR(q)]);
+      }
+    }
+    st.shownF = shownF; st.goodF = goodF;
+    // the curve: families found as ideas grow
+    const V = this.CV, x0 = V.x + 36, y0 = V.y + V.h - 24, xw = V.w - 60, yh = V.h - 50, nF = D.fams ? D.fams.length : 0, maxY = Math.max(10, Math.ceil(nF / 10) * 10);
+    const X = n => x0 + n / N * xw, Y = v => y0 - v / maxY * yh;
+    c.strokeStyle = BP.line; c.lineWidth = 1; c.strokeRect(V.x, V.y, V.w, V.h);
+    text(c, 'FAMILIES vs IDEAS', V.x + 10, V.y + 18, BP.cond(18), BP.line);
+    text(c, '— ALL FAMILIES', V.x + V.w - 190, V.y + 18, BP.mono(11), BP.line); text(c, '— GOOD FAMILIES', V.x + V.w - 96, V.y + 18, BP.mono(11), BP.yel);
+    c.strokeStyle = BP.dim; c.beginPath(); c.moveTo(x0, V.y + 26); c.lineTo(x0, y0); c.lineTo(x0 + xw, y0); c.stroke();
+    for (let v = 0; v <= maxY; v += maxY / 2) { text(c, String(v), x0 - 5, Y(v), BP.mono(10), BP.dim, 'right', 'middle'); if (v) { c.strokeStyle = 'rgba(220,233,248,.08)'; c.beginPath(); c.moveTo(x0, Y(v)); c.lineTo(x0 + xw, Y(v)); c.stroke(); } }
+    const step = N > 2000 ? 1000 : N > 800 ? 500 : 200;
+    for (let n = 0; n <= N; n += step) text(c, String(n), X(n), y0 + 13, BP.mono(10), BP.dim, 'center');
+    if (st.k > 0) {
+      const E = EV[st.k - 1], lng = E.lastNewGood, pat = ST.patience || 200, xe = X(Math.max(S.nPile, E.ideas));
+      c.fillStyle = 'rgba(255,212,71,.12)'; c.fillRect(X(lng), V.y + 26, Math.max(0, Math.min(X(lng + pat), x0 + xw) - X(lng)), y0 - V.y - 26);
+      text(c, `${pat} IDEAS, NO NEW GOOD FAMILY = STOP`, Math.min(X(lng) + 3, x0 + xw - 190), y0 - 6, BP.mono(10), BP.yel);
+      const line = (key, col) => { c.strokeStyle = col; c.lineWidth = 2; c.beginPath(); c.moveTo(X(EV[0].ideas), Y(EV[0][key])); for (let e = 1; e < st.k; e++) { c.lineTo(X(EV[e].ideas), Y(EV[e - 1][key])); c.lineTo(X(EV[e].ideas), Y(EV[e][key])); } c.lineTo(xe, Y(E[key])); c.stroke(); for (let e = 0; e < st.k; e++) { c.fillStyle = col; c.fillRect(X(EV[e].ideas) - 2, Y(EV[e][key]) - 2, 4, 4); } };
+      line('families', BP.line); line('good', BP.yel);
+      text(c, String(E.families), xe + 4, Y(E.families) - 3, BP.mono(11), BP.line);
+      text(c, String(E.good), xe + 4, Y(E.good) + 11, BP.mono(11), BP.yel);
+    } else text(c, 'FIRST POINT AT THE FIRST SORT', x0 + xw / 2, V.y + V.h / 2, BP.mono(11), BP.dim, 'center');
+    c.strokeStyle = BP.dim; c.setLineDash([2, 3]); c.beginPath(); c.moveTo(X(S.nPile), V.y + 26); c.lineTo(X(S.nPile), y0); c.stroke(); c.setLineDash([]);
+    // title block
+    const T = this.TB;
+    c.strokeStyle = BP.line; c.lineWidth = 1.5; c.strokeRect(T.x, T.y, T.w, T.h);
+    c.beginPath(); c.moveTo(T.x, T.y + 28); c.lineTo(T.x + T.w, T.y + 28); c.stroke();
+    text(c, 'INVENTION MACHINE · SHEET 3', T.x + 10, T.y + 20, BP.cond(17), BP.line);
+    // The counts the machine had at its latest sort (the chart's, and what the stop watched), not with hindsight: ideas
+    // are filed again at later sorts, so the families panel's chips, coloured by the final filing, run ahead of these.
+    const lastE = st.k > 0 ? EV[st.k - 1] : null;
+    [[`ROUND ${S.done ? R : S.r + 1} / ${R}`, BP.line], [`IDEAS ${S.nPile}`, BP.line], [`GOOD IDEAS ${S.gp}`, BP.line], [`FAMILIES ${lastE ? lastE.families : 0}`, BP.line], [`GOOD FAMILIES ${lastE ? lastE.good : 0}`, BP.yel], [`T+ ${fmtT(S.realT)}`, BP.line], [`${(S.tokens / 1e6).toFixed(2)}M CLAUDE TOKENS`, BP.line]]
+      .forEach(([t, col], j) => text(c, t, T.x + 10, T.y + 48 + j * 19, BP.mono(13), col));
+    text(c, speedLabel().toUpperCase(), T.x + 10, T.y + T.h - 8, BP.mono(11), BP.dim);
+  },
+  overlay(c, S) {
+    // ghosts of the cards being filed, flying from the pile (or the none chip) to their family
+    const st = FS; if (!st.cur || !st.mv.size || (st.cur.ph !== 'file' && st.cur.ph !== 'refile')) return;
+    const lay = this.layout();
+    for (const i of st.mv.keys()) {
+      const pj = st.pj(i); if (pj <= 0 || pj >= 1) continue;
+      const e = ease(pj), filing = st.cur.ph === 'file';
+      const a = filing ? MP('pile', center(posOf(this, i, lay))) : MP('fams', center(this.chip(0)));
+      const b = MP('fams', center(this.chip(filing && st.loc(i) !== 'F' ? 0 : D.filed[i])));
+      const x = lerp(a.x, b.x, e), y = lerp(a.y, b.y, e) - Math.sin(e * Math.PI) * 40, z = 3 + 2 * xfOf('fams').s;
+      c.fillStyle = VG[i] ? BP.yel : 'rgba(220,233,248,.7)'; c.fillRect(x - z / 2, y - z / 2, z, z);
+    }
+  },
+  judge(c, S) {
+    const active = S.jPhase === 'read' || S.jPhase === 'stamp';
+    for (let b = 0; b < 2; b++) {
+      const M = this.jm(b), B = benchState(S, b);
+      c.strokeStyle = BP.line; c.lineWidth = 1.6; c.strokeRect(M.x, M.y, M.w, M.h);
+      text(c, `JDG-0${b + 1}`, M.x + 12, M.y + 21, BP.cond(20), BP.line);
+      text(c, 'ONE CODEX CALL · 16 IN', M.x + M.w - 12, M.y + 21, BP.mono(12), BP.dim, 'right');
+      for (let j = 0; j < 16; j++) { const q = this.jcard(b * 16 + j); c.setLineDash([3, 3]); c.strokeStyle = 'rgba(220,233,248,.22)'; c.lineWidth = 1; c.strokeRect(q.x + .5, q.y + .5, q.w - 1, q.h - 1); c.setLineDash([]); }
+      if (S.jPhase === 'read') { const sx = M.x + 12 + ((S.now / 800 + b * .41) % 1) * 328; c.strokeStyle = BP.yel; c.lineWidth = 1; c.beginPath(); c.moveTo(sx, M.y + 28); c.lineTo(sx, M.y + 128); c.stroke(); }
+      c.strokeStyle = BP.dim; c.beginPath(); c.moveTo(M.x + 12, M.y + 131); c.lineTo(M.x + M.w - 12, M.y + 131); c.stroke();
+      for (let t = 0; t < NT; t++) {
+        const lx = M.x + 12 + t * 44, ly = M.y + 138, st = lampState(S, B, t, b);
+        if (st === 'pass') { c.fillStyle = BP.line; c.fillRect(lx, ly, 12, 12); }
+        else if (st === 'flick') { c.fillStyle = BP.dim; c.fillRect(lx, ly, 12, 12); }
+        else { c.strokeStyle = st === 'fail' ? BP.yel : BP.dim; c.lineWidth = 1; c.strokeRect(lx + .5, ly + .5, 11, 11);
+          if (st === 'fail') { c.beginPath(); c.moveTo(lx + 2, ly + 2); c.lineTo(lx + 10, ly + 10); c.moveTo(lx + 10, ly + 2); c.lineTo(lx + 2, ly + 10); c.stroke(); } }
+        text(c, LAMP_NAMES[t], lx, ly + 26, BP.mono(10), BP.dim);
+      }
+      const last = B.last >= 0 && (S.jPhase === 'stamp' || S.jPhase === 'send') ? (B.good ? ' · GOOD' : ' · BAD') : '';
+      text(c, benchStatus(S, B, true).toUpperCase() + last, M.x + 196, M.y + 148, BP.mono(13), active ? BP.yel : BP.line);
+      text(c, `REF  ${D.products.length} REAL PRODUCTS`, M.x + 196, M.y + 166, BP.mono(12), BP.dim);
+    }
+  },
+  judgeTop(c, S) {
+    for (let b = 0; b < 2; b++) {
+      const M = this.jm(b), B = benchState(S, b);
+      if (B.head < 0) continue;
+      const p = headPos(this, b, B), rad = 13 - B.press * 4;
+      c.strokeStyle = BP.yel; c.lineWidth = 1; c.setLineDash([2, 3]); c.beginPath(); c.moveTo(p.x, M.y + 2); c.lineTo(p.x, p.y - rad); c.stroke(); c.setLineDash([]);
+      c.lineWidth = 1.4; c.beginPath(); c.arc(p.x, p.y, rad, 0, 7); c.stroke();
+      c.beginPath(); c.moveTo(p.x - rad - 5, p.y); c.lineTo(p.x + rad + 5, p.y); c.moveTo(p.x, p.y - rad - 5); c.lineTo(p.x, p.y + rad + 5); c.stroke();
+      if (B.press > .5) { c.fillStyle = 'rgba(255,212,71,.35)'; c.beginPath(); c.arc(p.x, p.y, rad, 0, 7); c.fill(); }
+    }
+  },
+  // The judge desk (view 1): the four tests with Codex's answers counted so far, one card per round in full with
+  // Codex's reason, and the real products it judges novelty against, each with the cards it called a variant or copy.
+  DK: { x: 812, y: 350, w: 760, h: 524 },
+  desk(c, S) {
+    const K = this.DK, T = liveTally(S), F = featureNow(S), nP = D.products ? D.products.length : 0;
+    const fv = F ? D.cards[F.i].v : null, fb = F ? VB[F.i] : 0, age = F ? F.age : 0;
+    c.fillStyle = BP.bg; c.fillRect(K.x, K.y, K.w, K.h);
+    c.strokeStyle = BP.line; c.lineWidth = 1.6; c.strokeRect(K.x, K.y, K.w, K.h);
+    text(c, '1 · THE JUDGE', K.x + 12, K.y + 24, BP.cond(22), BP.yel);
+    text(c, 'CODEX · ONE CALL PER 16 CARDS · ALL FOUR QUESTIONS ANSWERED AT ONCE, NOT ONE AFTER ANOTHER', K.x + K.w - 12, K.y + 23, BP.mono(11), BP.dim, 'right');
+    text(c, `EACH CALL SEES ONLY THE BRIEF, ${nP ? `THE ${nP} REAL PRODUCTS BELOW` : 'NO PRODUCT LIST'} AND ITS 16 CARDS.${STRICT ? '  GOOD = PASSES ALL FOUR TESTS.' : ''}`, K.x + 12, K.y + 46, BP.mono(12), BP.line);
+    c.strokeStyle = BP.dim; c.lineWidth = 1; c.beginPath(); c.moveTo(K.x + 12, K.y + 56.5); c.lineTo(K.x + K.w - 12, K.y + 56.5); c.stroke();
+    // the rubric: each test, its scale, what passes, the answers so far and how many failed it
+    const ROWS = [
+      { name: 'ASKED-FOR', rule: 'DOES IT DO WHAT THEY ASKED?', vals: ['WHOLE', 'PART', 'OFF'], at: 0, pass: [1, 1, 0], mine: fv ? fv[0] : -1 },
+      { name: 'WORKS', rule: 'COULD IT BE BUILT, AND WORK?', vals: ['YES', 'DOUBTFUL', 'NO'], at: 3, pass: STRICT ? [1, 0, 0] : [1, 1, 0], mine: fv ? fv[2] : -1 },
+      { name: 'NEW', rule: nP ? `UNLIKE ALL ${nP} KNOWN PRODUCTS?` : 'UNLIKE EVERY KNOWN PRODUCT?', vals: ['NEW', 'VARIANT', 'SAME'], at: 6, pass: [1, 0, 0], mine: fv ? fv[3] : -1 },
+      { name: 'QUALITY', rule: 'HOW WELL DOES IT DO ITS OWN JOB?', vals: ['1', '2', '3', '4', '5'], at: 9, pass: STRICT ? [0, 0, 1, 1, 1] : [1, 1, 1, 1, 1], mine: fv ? fv[1] - 1 : -1 },
+    ];
+    const cx0 = K.x + 236, cx1 = K.x + K.w - 92, J = Math.max(1, T.judged);
+    text(c, 'TEST', K.x + 12, K.y + 72, BP.mono(10), BP.dim);
+    text(c, `CODEX'S ANSWERS SO FAR (BAR = SHARE OF ${T.judged} CARDS)`, cx0, K.y + 72, BP.mono(10), BP.dim);
+    text(c, 'FAILED', K.x + K.w - 12, K.y + 72, BP.mono(10), BP.dim, 'right');
+    ROWS.forEach((R0, t) => {
+      const ry = K.y + 80 + t * 36, n = R0.vals.length, cw = (cx1 - cx0 - 6 * (n - 1)) / n, failing = F && (fb >> t & 1);
+      text(c, R0.name, K.x + 12, ry + 13, BP.cond(17), failing ? BP.yel : BP.line);
+      text(c, R0.rule, K.x + 12, ry + 27, BP.mono(10), BP.dim);
+      R0.vals.forEach((lab, j) => {
+        const x = cx0 + j * (cw + 6), y = ry + 2, h = 26, ok = R0.pass[j], cnt = T.vc[R0.at + j], mine = R0.mine === j;
+        c.fillStyle = ok ? 'rgba(220,233,248,.22)' : 'rgba(255,212,71,.22)'; c.fillRect(x, y, cw * cnt / J, h);
+        c.strokeStyle = ok ? 'rgba(220,233,248,.6)' : BP.yel; c.lineWidth = mine ? 2.5 : 1;
+        if (!ok && !mine) c.setLineDash([3, 2]);
+        c.strokeRect(x + .5, y + .5, cw - 1, h - 1); c.setLineDash([]);
+        text(c, lab, x + 6, y + 17, BP.mono(12), ok ? BP.line : BP.yel);
+        text(c, String(cnt), x + cw - 6, y + 17, BP.mono(12), ok ? BP.line : BP.yel, 'right');
+        if (mine) { c.fillStyle = BP.yel; c.beginPath(); c.moveTo(x + cw / 2 - 5, y - 6); c.lineTo(x + cw / 2 + 5, y - 6); c.lineTo(x + cw / 2, y - 1); c.closePath(); c.fill(); }
+      });
+      if (t < NT) text(c, String(T.fails[t]), K.x + K.w - 12, ry + 21, BP.cond(22), BP.yel, 'right');
+      else text(c, 'RANKS', K.x + K.w - 12, ry + 19, BP.mono(11), BP.dim, 'right');
+    });
+    const gy = K.y + 80 + 4 * 36 + 18;
+    text(c, `${STRICT ? 'GOOD, PASSES ALL FOUR' : 'GOOD = ON BRIEF, NOT IMPOSSIBLE, NOT ALREADY MADE'}: ${T.good} OF ${T.judged}${T.judged ? ` (${Math.round(100 * T.good / T.judged)}%)` : ''}`, K.x + 12, gy, BP.cond(20), BP.yel);
+    text(c, STRICT ? 'A CARD CAN FAIL SEVERAL TESTS, SO THE FAILED COUNTS OVERLAP' : 'FAILED COUNTS OVERLAP', K.x + K.w - 12, gy - 1, BP.mono(10), BP.dim, 'right');
+    c.strokeStyle = BP.dim; c.beginPath(); c.moveTo(K.x + 12, gy + 10.5); c.lineTo(K.x + K.w - 12, gy + 10.5); c.stroke();
+    // one card in full, and the shelf of real products
+    const LY = gy + 26, CB = { x: K.x + 12, y: LY + 8, w: 364, h: K.y + K.h - 12 - LY - 8 }, SH = { x: K.x + 392, y: LY + 8, w: K.w - 404, h: CB.h };
+    text(c, F ? `CARD ${nameOf(F.i)} · ROUND ${roundOf[F.i] + 1} · ONE CARD A ROUND, IN FULL` : 'ONE CARD A ROUND, IN FULL', CB.x, LY, BP.mono(10), BP.dim);
+    text(c, nP ? 'REAL PRODUCTS FROM STEP 0 · CALLED A VARIANT OR COPY' : 'REAL PRODUCTS', SH.x, LY, BP.mono(10), BP.dim);
+    let newRowY = -1;
+    c.strokeStyle = F ? (VG[F.i] ? BP.yel : BP.line) : BP.dim; c.lineWidth = 1.2; c.strokeRect(CB.x + .5, CB.y + .5, CB.w - 1, CB.h - 1);
+    if (!F || !fv) text(c, 'WAITING FOR THE FIRST VERDICTS', CB.x + CB.w / 2, CB.y + CB.h / 2, BP.mono(12), BP.dim, 'center', 'middle');
+    else {
+      const card = D.cards[F.i], good = VG[F.i] === 1, pr = fv[4] >= 0 && fv[4] < nP ? D.products[fv[4]].toUpperCase() : 'A REAL PRODUCT';
+      c.fillStyle = good ? 'rgba(255,212,71,.08)' : 'rgba(220,233,248,.05)'; c.fillRect(CB.x + 1, CB.y + 1, CB.w - 2, CB.h - 2);
+      const tl = wrap(`${nameOf(F.i)}  ${card.t.toUpperCase()}`, BP.cond(18), CB.w - 96, 2);
+      lines(c, tl, CB.x + 8, CB.y + 7, 19, BP.cond(18), BP.line);
+      let y = Math.max(CB.y + 9 + tl.length * 19, CB.y + 44); // below the stamp
+      const wl = wrap(card.w || '', BP.mono(11), CB.w - 16, 3); lines(c, wl, CB.x + 8, y, 13, BP.mono(11), BP.dim); y += wl.length * 13 + 8;
+      const vals = [
+        ['ASKED', ['WHOLE: DOES THE WHOLE JOB', 'PART: DOES A REAL PART OF IT', 'OFF: CHANGES OR SKIRTS THE ASK'][fv[0]]],
+        ['WORKS', ['YES', 'DOUBTFUL: A KEY PART IS UNPROVEN', 'NO: CAN\'T BE MADE OR WON\'T WORK'][fv[2]]],
+        ['NEW', ['NEW: NOT BASED ON ANY OF THEM', 'VARIANT OF ' + pr, 'SAME AS ' + pr][fv[3]]],
+        ['QUALITY', STRICT ? `${fv[1]} OF 5` : `${fv[1]} OF 5  (RANKS ONLY)`]];
+      vals.forEach(([k, s], t) => {
+        const ry = y + t * 18, bad = fb >> t & 1;
+        if (t === 2) newRowY = ry + 6;
+        if (age < .1 + t * .12) { c.strokeStyle = BP.dim; c.lineWidth = 1; c.strokeRect(CB.x + 8.5, ry + .5, 11, 11); return; }
+        if (t >= NT) { c.strokeStyle = BP.dim; c.lineWidth = 1; c.strokeRect(CB.x + 8.5, ry + .5, 11, 11); c.fillStyle = BP.dim; c.fillRect(CB.x + 12, ry + 5, 4, 2); }
+        else if (bad) { c.strokeStyle = BP.yel; c.lineWidth = 1.3; c.strokeRect(CB.x + 8.5, ry + .5, 11, 11); c.beginPath(); c.moveTo(CB.x + 10, ry + 2); c.lineTo(CB.x + 18, ry + 10); c.moveTo(CB.x + 18, ry + 2); c.lineTo(CB.x + 10, ry + 10); c.stroke(); }
+        else { c.fillStyle = BP.line; c.fillRect(CB.x + 8, ry, 12, 12); c.strokeStyle = BP.bg; c.lineWidth = 1.8; c.beginPath(); c.moveTo(CB.x + 10.5, ry + 6); c.lineTo(CB.x + 13, ry + 9); c.lineTo(CB.x + 17.5, ry + 3); c.stroke(); }
+        text(c, k, CB.x + 28, ry + 10, BP.mono(12), BP.dim);
+        text(c, wrap(s, BP.mono(12), CB.w - 104, 1)[0] || '', CB.x + 96, ry + 10, BP.mono(12), bad ? BP.yel : BP.line);
+      });
+      y += 4 * 18 + 6;
+      const why = `CODEX: “${fv[5] || ''}”`, nl = Math.max(1, Math.floor((CB.y + CB.h - 6 - y) / 14)), wl2 = wrap(why, BP.mono(12), CB.w - 16, nl);
+      let left = Math.floor(why.length * clamp((age - .6) / 1.2));
+      wl2.forEach((l, j) => { const part = l.slice(0, Math.max(0, left)); left -= l.length + 1; if (part) text(c, part, CB.x + 8, y + 10 + j * 14, BP.mono(12), BP.line); });
+      stampMark(c, CB.x + CB.w - 44, CB.y + 22, good ? 'GOOD' : 'BAD', good ? BP.yel : BP.line, BP.cond(20), clamp(age / .25));
+      hits.push([F.i, { x: CB.x, y: CB.y, w: CB.w, h: CB.h }]);
+      // where the card is: on its judge's bench (a leader to it), or already in the pile (ringed)
+      if (F.live && !S.landed && S.transfer <= 0 && roundOf[F.i] === S.r) {
+        const jb = MR(this.jcard(kOf[F.i]), 'ideas'), x = jb.x + jb.w / 2, ty = MP('ideas', { x: 0, y: 690 }).y;
+        c.strokeStyle = BP.yel; c.lineWidth = 2; c.strokeRect(jb.x - 1, jb.y - 1, jb.w + 2, jb.h + 2);
+        c.lineWidth = 1; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(x, jb.y - 1); c.lineTo(x, ty); c.lineTo(K.x - 8, ty); c.lineTo(K.x - 8, CB.y + 14); c.lineTo(CB.x, CB.y + 14); c.stroke(); c.setLineDash([]);
+      } else if (F.i < S.nPile) {
+        const q = MR(posOf(this, F.i, S.lay), 'pile'); c.strokeStyle = BP.yel; c.lineWidth = 1.5; c.strokeRect(q.x - 2, q.y - 2, q.w + 4, q.h + 4);
+      }
+    }
+    // the shelf
+    if (!nP) text(c, 'THIS RUN HAS NO LIST OF REAL PRODUCTS', SH.x + SH.w / 2, SH.y + SH.h / 2, BP.mono(12), BP.dim, 'center', 'middle');
+    else {
+      let cols = 1; while (cols < 4 && SH.h / Math.ceil(nP / cols) < 16) cols++;
+      const rows = Math.ceil(nP / cols), th = SH.h / rows, tw = (SH.w - 6 * (cols - 1)) / cols, max = Math.max(1, ...T.pc), fs = th >= 20 ? 11 : 10;
+      const match = fv && fv[3] !== 0 && fv[4] >= 0 && fv[4] < nP && age >= .1 + 2 * .12 ? fv[4] : -1;
+      for (let j = 0; j < nP; j++) {
+        const x = SH.x + Math.floor(j / rows) * (tw + 6), y = SH.y + (j % rows) * th, h = th - 3, n = T.pc[j];
+        c.fillStyle = 'rgba(255,212,71,.2)'; c.fillRect(x, y, tw * n / max, h);
+        c.strokeStyle = j === match ? BP.yel : 'rgba(220,233,248,.3)'; c.lineWidth = j === match ? 2 : 1; c.strokeRect(x + .5, y + .5, tw - 1, h - 1);
+        text(c, wrap(D.products[j].toUpperCase(), BP.mono(fs), tw - 34, 1)[0] || '', x + 5, y + h / 2 + 3.5, BP.mono(fs), BP.line);
+        text(c, String(n), x + tw - 5, y + h / 2 + 3.5, BP.mono(fs), n ? BP.yel : BP.dim, 'right');
+        if (j === match && newRowY > 0) {
+          c.strokeStyle = BP.yel; c.lineWidth = 1; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(CB.x + CB.w, newRowY); c.lineTo(SH.x - 8, newRowY); c.lineTo(SH.x - 8, y + h / 2); c.lineTo(x, y + h / 2); c.stroke(); c.setLineDash([]);
+          c.fillStyle = BP.yel; c.beginPath(); c.arc(x, y + h / 2, 3, 0, 7); c.fill();
+        }
+      }
+    }
+  },
+  card(c, i, r, f) {
+    const v = f.v, bad = v && !v.good;
+    if (f.bench) {
+      c.fillStyle = v && v.good ? 'rgba(255,212,71,.16)' : 'rgba(220,233,248,.08)'; c.fillRect(r.x, r.y, r.w, r.h);
+      c.strokeStyle = v ? (v.good ? BP.yel : BP.dim) : BP.line; c.lineWidth = 1; c.strokeRect(r.x + .5, r.y + .5, r.w - 1, r.h - 1);
+      text(c, nameOf(i), r.x + 3, r.y + 12, BP.mono(11), bad ? BP.dim : BP.line);
+      lampRow(c, r.x + 3, r.y + r.h - 10, 6, 2, v ? v.bits : 0, !!v, { pass: BP.line, fail: 'rgba(0,0,0,0)', outline: BP.yel, x: BP.yel, empty: BP.dim });
+      if (v) stampMark(c, r.x + r.w / 2, r.y + 29, v.good ? 'GOOD' : 'BAD', v.good ? BP.yel : BP.dim, BP.cond(12), f.age);
+      return;
+    }
+    if (f.pile && r.w < 7) { c.fillStyle = f.hi ? BP.yel : v && v.good ? 'rgba(220,233,248,.95)' : 'rgba(220,233,248,.32)'; c.fillRect(r.x, r.y, r.w, r.h); return; }
+    if (f.hi) { c.fillStyle = BP.yel; c.fillRect(r.x, r.y, r.w, r.h); }
+    else if (!v) { c.fillStyle = 'rgba(220,233,248,.14)'; c.fillRect(r.x, r.y, r.w, r.h); c.strokeStyle = BP.dim; c.lineWidth = 1; c.strokeRect(r.x + .5, r.y + .5, r.w - 1, r.h - 1); }
+    else if (v.good) { c.fillStyle = 'rgba(220,233,248,.55)'; c.fillRect(r.x, r.y, r.w, r.h); }
+    else { c.fillStyle = 'rgba(220,233,248,.13)'; c.fillRect(r.x, r.y, r.w, r.h); if (r.w > 8) { c.strokeStyle = 'rgba(220,233,248,.28)'; c.lineWidth = 1; c.strokeRect(r.x + .5, r.y + .5, r.w - 1, r.h - 1); } }
+    const col = f.hi ? BP.bg : v && v.good ? BP.bg : BP.line;
+    if (r.w >= 60) {
+      text(c, nameOf(i), r.x + 4, r.y + 13, BP.mono(12), col);
+      const fs = 11, font = BP.mono(fs);
+      c.save(); c.beginPath(); c.rect(r.x, r.y, r.w, r.h); c.clip();
+      lines(c, wrap(D.cards[i].t.toUpperCase(), font, r.w - 8, Math.max(1, Math.floor((r.h - 18) / 12))), r.x + 4, r.y + 17, 12, font, col); c.restore();
+    } else if (r.w >= 16 && !f.pile) text(c, nameOf(i), r.x + r.w / 2, r.y + r.h / 2 + 1, BP.mono(Math.min(r.h * .62, 11)), col, 'center', 'middle');
+  },
+  machine(c, m, C, S) {
+    const M = this.box(m);
+    c.strokeStyle = BP.line; c.lineWidth = 1.6; c.strokeRect(M.x, M.y, M.w, M.h);
+    text(c, `GEN-0${m + 1}`, M.x + 12, M.y + 22, BP.cond(20), BP.line);
+    text(c, 'ONE CLAUDE CALL', M.x + M.w - 12, M.y + 22, BP.mono(12), BP.dim, 'right');
+    for (let k = 0; k < 24; k++) {
+      const s = this.slot(m, k), on = C.hist.length > k && C.slotP(k) >= 1;
+      if (on) { c.fillStyle = 'rgba(255,212,71,.18)'; c.fillRect(s.x, s.y, s.w, s.h); c.strokeStyle = BP.yel; c.lineWidth = 1; c.strokeRect(s.x + .5, s.y + .5, s.w - 1, s.h - 1); text(c, nameOf(C.hist[k]), s.x + s.w / 2, s.y + s.h / 2 + 1, BP.mono(13), BP.line, 'center', 'middle'); }
+      else { c.setLineDash([3, 3]); c.strokeStyle = BP.dim; c.lineWidth = 1; c.strokeRect(s.x + .5, s.y + .5, s.w - 1, s.h - 1); c.setLineDash([]); }
+    }
+    const y0 = M.y + 34, y1 = M.y + 34 + 4 * 30 - 6;
+    c.strokeStyle = BP.dim; c.beginPath(); c.moveTo(M.x - 10, y0); c.lineTo(M.x - 10, y1); c.stroke();
+    text(c, '24', M.x - 14, (y0 + y1) / 2, BP.mono(12), BP.dim, 'right', 'middle');
+    const gx = M.x + 62, gy = M.y + 200, running = C.started && !C.printed && C.load >= 1;
+    const ang = running ? S.now / 260 : (this._ang?.[m] ?? 0); (this._ang ||= [])[m] = ang;
+    c.save(); c.translate(gx, gy); c.rotate(ang); c.strokeStyle = running ? BP.yel : BP.line; c.lineWidth = 1.6; c.beginPath();
+    for (let t = 0; t < 14; t++) { const a0 = t / 14 * Math.PI * 2, a1 = a0 + Math.PI / 14; c.lineTo(Math.cos(a0) * 31, Math.sin(a0) * 31); c.lineTo(Math.cos(a0) * 38, Math.sin(a0) * 38); c.lineTo(Math.cos(a1) * 38, Math.sin(a1) * 38); c.lineTo(Math.cos(a1) * 31, Math.sin(a1) * 31); }
+    c.closePath(); c.stroke(); c.beginPath(); c.arc(0, 0, 9, 0, 7); c.stroke(); c.restore();
+    const st = S.done ? 'STOPPED' : !C.started ? 'READY' : C.load < 1 ? (C.hist.length ? 'READING HISTORY' : 'NO HISTORY YET') : !C.printed ? 'GENERATING' : 'PRINTED';
+    text(c, 'STATE  ' + st, M.x + 124, M.y + 180, BP.mono(15), running ? BP.yel : BP.line);
+    text(c, 'IN     24 EARLIER TITLES', M.x + 124, M.y + 199, BP.mono(13), BP.dim);
+    text(c, 'OUT    8 DESIGNS', M.x + 124, M.y + 215, BP.mono(13), BP.dim);
+    if (C.dur) text(c, `CALL   ${C.dur.toFixed(1)} S REAL`, M.x + 124, M.y + 231, BP.mono(13), BP.dim);
+    c.strokeStyle = BP.dim; c.beginPath(); c.moveTo(M.x + 12, M.y + 243); c.lineTo(M.x + M.w - 12, M.y + 243); c.stroke();
+    if (!C.printed) for (let k = 0; k < 8; k++) { const t = this.tray(m, k); c.setLineDash([3, 3]); c.strokeStyle = 'rgba(220,233,248,.2)'; c.strokeRect(t.x + .5, t.y + .5, t.w - 1, t.h - 1); c.setLineDash([]); }
+  },
+  thread(c, a, b, p, alpha) {
+    c.strokeStyle = `rgba(255,212,71,${.6 * alpha})`; c.lineWidth = 1; c.setLineDash([4, 3]);
+    c.beginPath(); c.moveTo(a.x, a.y); const mx = (a.x + b.x) / 2; c.lineTo(lerp(a.x, mx, clamp(p * 2)), a.y); if (p > .5) c.lineTo(lerp(mx, b.x, (p - .5) * 2), lerp(a.y, b.y, (p - .5) * 2)); c.stroke(); c.setLineDash([]);
+  },
+  hud(c) {
+    text(c, 'INVENTION MACHINE: ' + D.label.toUpperCase(), 44, 66, BP.cond(30), BP.line);
+    c.save(); c.beginPath(); c.rect(830, 30, 726, 30); c.clip();
+    lines(c, wrap('BRIEF: ' + D.brief.toUpperCase(), BP.mono(12), 726, 2), 830, 34, 14, BP.mono(12), BP.dim); c.restore();
+  },
+};
+
+const LOOKS = { blueprint };
+
+// ---------- drawing ----------
+function seenUpTo(r) {
+  if (seenRound === r) return seen;
+  seen = new Uint16Array(N);
+  for (let q = 0; q < Math.min(r, R); q++) D.rounds[q].calls.forEach(c => c.hist.forEach(i => seen[i]++));
+  seenRound = r; return seen;
+}
+const posOf = (L, i, lay) => L.pilePos(i, VG[i] === 1, VG[i] ? gRank[i] : bRank[i], lay);
+// ---------- the camera: panels drawn big or as mini views (looks that declare panels) ----------
+const ID = { s: 1, tx: 0, ty: 0 };
+const PANELS = { research: { x: -1300, y: 84, w: 1160, h: 800, label: '0 · RESEARCH' }, ideas: { x: 30, y: 84, w: 752, h: 800, label: '1 · GENERATE + JUDGE' }, pile: { x: 812, y: 62, w: 760, h: 362, label: '1 · THE PILE' }, fams: { x: 820, y: 424, w: 748, h: 462, label: '2 · FAMILIES' }, grid: { x: 1640, y: 84, w: 1160, h: 800, label: '3 · THE GRID' }, after: { x: 3000, y: 84, w: 1160, h: 800, label: '4 · AFTER THE STOP' }, gallery: { x: 4360, y: 84, w: 1160, h: 800, label: '5 · GOOD FAMILIES' } };
+const HIDE = { s: .3, tx: -3000, ty: 0 };
+let XF = { research: ID, ideas: ID, pile: ID, fams: ID, grid: ID, after: ID, gallery: ID }, curP = null, lastDraw = 0, snapCam = true, miniHits = [];
+let camKey = null, camFrom = null, camStart = -1e9, banner = null;
+const CAM_MS = 1100, easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+function fitXF(src, dst) { const s = Math.min(dst.w / src.w, dst.h / src.h); return { s, tx: dst.x + (dst.w - src.w * s) / 2 - src.x * s, ty: dst.y + (dst.h - src.h * s) / 2 - src.y * s }; }
+const gridOn = S => !!(D.measure && S && S.done && S.post && S.post.j >= 1);
+const afterOk = () => !!(D.after && D.after.dr && D.after.gap);
+const afterOn = S => afterOk() && !!(S && S.done && S.post && ['arms', 'verdict', 'result'].includes(S.post.key));
+const galleryOn = S => galleryOk() && !!(S && S.done && S.post && S.post.key === 'gallery');
+// what the camera shows: a peeked panel (a click on a mini view) until Play, a drag or Esc; else the step the run is in
+function focusKey(S) {
+  if (peek) return peek;
+  if (researchOn(S)) return 'research';
+  if (galleryOn(S)) return 'gallery';
+  if (afterOn(S)) return 'after';
+  if (gridOn(S)) return 'grid';
+  return FS && (FS.k > 0 || FS.cur) ? 'fams' : 'ideas';
+}
+const famFocus = () => focusKey(lastS) === 'fams';
+function camTarget(key, S) { const T = camTargetFor(key, S); for (const p in PANELS) if (!T[p]) T[p] = ID; return T; }
+function camTargetFor(key, S) {
+  const big = { x: 420, y: 86, w: 1156, h: 798 };
+  // step 0: the research big; the generators and the pile still empty, as minis
+  if (key === 'research') return { research: fitXF(PANELS.research, big), ideas: fitXF(PANELS.ideas, { x: 34, y: 110, w: 360, h: 384 }), pile: fitXF(PANELS.pile, { x: 34, y: 532, w: 360, h: 176 }), fams: fitXF(PANELS.fams, { x: 34, y: 738, w: 360, h: 140 }) };
+  // view 1: the pile a little smaller (text stays on), the judge desk under it, families and the table as minis
+  if (key === 'ideas') return { ideas: ID, pile: fitXF(PANELS.pile, { x: 812, y: 86, w: 540, h: 256 }), fams: fitXF(PANELS.fams, { x: 1372, y: 104, w: 190, h: 104 }), grid: fitXF(PANELS.grid, { x: 1372, y: 234, w: 190, h: 104 }), after: ID, gallery: ID };
+  if (key === 'fams') return { fams: fitXF(PANELS.fams, big), ideas: fitXF(PANELS.ideas, { x: 34, y: 110, w: 360, h: 384 }), pile: fitXF(PANELS.pile, { x: 34, y: 532, w: 360, h: 176 }), grid: fitXF(PANELS.grid, { x: 34, y: 738, w: 360, h: 140 }), after: ID, gallery: ID };
+  if (key === 'after') return { after: fitXF(PANELS.after, big), grid: fitXF(PANELS.grid, { x: 34, y: 110, w: 360, h: 250 }), fams: fitXF(PANELS.fams, { x: 34, y: 400, w: 360, h: 226 }), pile: fitXF(PANELS.pile, { x: 34, y: 664, w: 360, h: 172 }), ideas: HIDE, gallery: ID };
+  // view 5: the good families big; view 4 (if the run has it), the table and the families as minis
+  if (key === 'gallery') return afterOk()
+    ? { gallery: fitXF(PANELS.gallery, big), grid: fitXF(PANELS.grid, { x: 34, y: 110, w: 360, h: 250 }), after: fitXF(PANELS.after, { x: 34, y: 420, w: 360, h: 226 }), fams: fitXF(PANELS.fams, { x: 34, y: 684, w: 360, h: 172 }), pile: HIDE, ideas: HIDE }
+    : { gallery: fitXF(PANELS.gallery, big), grid: fitXF(PANELS.grid, { x: 34, y: 110, w: 360, h: 250 }), fams: fitXF(PANELS.fams, { x: 34, y: 400, w: 360, h: 226 }), pile: fitXF(PANELS.pile, { x: 34, y: 664, w: 360, h: 172 }), ideas: HIDE, after: ID };
+  return { grid: fitXF(PANELS.grid, big), fams: fitXF(PANELS.fams, { x: 34, y: 110, w: 360, h: 226 }), pile: fitXF(PANELS.pile, { x: 34, y: 372, w: 360, h: 172 }), ideas: fitXF(PANELS.ideas, { x: 34, y: 576, w: 360, h: 300 }), after: ID, gallery: ID };
+}
+const xfOf = p => (LOOKS[look].panels && p && XF[p]) || ID;
+function setXF(p) { curP = p; const x = xfOf(p); TXT_OFF = x.s < .7; ctx.setTransform(scale * x.s, 0, 0, scale * x.s, scale * x.tx, scale * x.ty); }
+const MP = (p, pt) => { const x = xfOf(p); return { x: pt.x * x.s + x.tx, y: pt.y * x.s + x.ty }; };
+const MR = (r, p = curP) => { const x = xfOf(p); return { x: r.x * x.s + x.tx, y: r.y * x.s + x.ty, w: r.w * x.s, h: r.h * x.s }; };
+const lerpR = (a, b, t, arc) => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) - Math.sin(t * Math.PI) * arc, w: lerp(a.w, b.w, t), h: lerp(a.h, b.h, t) });
+
+// step 5's hover: on the mini table, every cell but the family's dimmed; its cells shaded by their share of its ideas and
+// outlined, the one with most of its good ideas in white; real products' coral corners kept; a leader line from the tile
+function famOnMini(j) {
+  const r = galHomes().fams[j], g = D.goodFams[j]; if (!r || !g) return;
+  const { TA, nh, nw, cw, ch } = LOOKS.blueprint.gridGeom(), max = Math.max(1, ...r.all.values());
+  setXF(null);
+  const cell = (h, w) => MR({ x: TA.x + (h - 1) * cw, y: TA.y + (w - 1) * ch, w: cw, h: ch }, 'grid');
+  for (let h = 1; h <= nh; h++) for (let w = 1; w <= nw; w++) {
+    const k = h + '.' + w, q = cell(h, w), n = r.all.get(k) || 0;
+    if (!n) { ctx.fillStyle = 'rgba(6,24,46,.72)'; ctx.fillRect(q.x, q.y, q.w, q.h); }
+    else { ctx.fillStyle = `rgba(127,224,255,${.3 + .55 * Math.sqrt(n / max)})`; ctx.fillRect(q.x + .5, q.y + .5, q.w - 1, q.h - 1); ctx.strokeStyle = '#7fe0ff'; ctx.lineWidth = 1; ctx.strokeRect(q.x + .5, q.y + .5, q.w - 1, q.h - 1); }
+    if (MS.prods.has(k)) { const t = Math.max(3, Math.min(q.w, q.h) * .4); ctx.fillStyle = '#ff9d7a'; ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x + t, q.y); ctx.lineTo(q.x, q.y + t); ctx.closePath(); ctx.fill(); }
+  }
+  const tile = galHits.find(([k]) => k === 'fam:' + j), all = MR({ x: TA.x, y: TA.y, w: TA.w, h: TA.h }, 'grid');
+  if (r.home) {
+    const [h, w] = r.home.split('.').map(Number), q = cell(h, w), hx = q.x + q.w / 2, hy = q.y + q.h / 2;
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.strokeRect(q.x - .5, q.y - .5, q.w + 1, q.h + 1);
+    if (tile) {
+      // routed through the gaps: left out of the tile's top corner into the column gap, up above the first row, across to
+      // beside the mini table, then to the cell
+      const T = tile[1], G5 = MR(PANELS.gallery, 'gallery'), gx = T.x - 4, top = G5.y + 57 * (G5.w / PANELS.gallery.w), mx = all.x + all.w + 14, ty = T.y + 14;
+      ctx.strokeStyle = '#7fe0ff'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(T.x + 6, ty); ctx.lineTo(gx, ty); ctx.lineTo(gx, top); ctx.lineTo(mx, top); ctx.lineTo(mx, hy); ctx.lineTo(hx, hy); ctx.stroke();
+      ctx.fillStyle = '#7fe0ff'; ctx.beginPath(); ctx.arc(T.x + 6, ty, 3, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(hx, hy, 2.5, 0, 7); ctx.fill();
+    }
+  }
+  const cap = r.home ? `${g.name.toUpperCase()}: ${r.n} IDEAS IN ${r.all.size} CELL${r.all.size === 1 ? '' : 'S'} · ${Math.round(100 * r.all.get(r.home) / r.n)}% IN THE WHITE ONE` : `${g.name.toUpperCase()}: NONE OF ITS IDEAS IS ON THE GRID`;
+  const fr = MR(PANELS.grid, 'grid');
+  lines(ctx, wrap(cap, BP.mono(11), fr.w + 6, 2), fr.x - 6, fr.y + fr.h + 10, 13, BP.mono(11), '#7fe0ff');
+}
+// the step's banner, at a keyframe hold or when the camera moves to a step (once per arrival)
+function showBanner(key, now, fromRes = false) {
+  if (banner && banner.key === key && now - banner.t < 1200) return;
+  const S = D ? frameState(tau, now) : { nPile: 0 };
+  banner = { key, t: now, title: { research: '0 · RESEARCH', fams: '2 · FAMILIES', grid: '3 · THE GRID', ideas: '1 · GENERATE + JUDGE', after: '4 · AFTER THE STOP', gallery: '5 · THE GOOD FAMILIES' }[key], sub: { research: 'BEFORE ANY IDEAS: WHAT ALREADY EXISTS', fams: `THE SORTER HAS STARTED AT ${S.nPile} IDEAS`, grid: `THE PILE STOPPED AT ${N} IDEAS`, ideas: fromRes || (S.t != null && S.t <= sched()[0].start + 1e-6) ? `THE ${resItems().length} REAL PRODUCTS NOW SIT ON THE JUDGE'S SHELF` : 'BACK BEFORE THE FIRST SORT', after: D.after && D.after.dr ? `NO NEW GOOD CELL IN ${D.after.patience || 200} IDEAS, AT IDEA ${D.after.dr.ideas}` : '', gallery: `${D.goodFams ? D.goodFams.length : 0} FAMILIES WITH A GOOD IDEA` }[key] };
+}
+let hashStep = null;
+function draw(now) {
+  const L = LOOKS[look];
+  const S = frameState(tau, now); lastS = S;
+  FS = famFrame(S);
+  S.lay = L.layout(S.P);
+  // move the camera toward its target
+  const dt = clamp(lastDraw ? (now - lastDraw) / 1000 : 1, 0, .1); lastDraw = now;
+  if (L.panels) {
+    const key = focusKey(S), T = camTarget(key, S);
+    if (snapCam) { camKey = key; camStart = -1e9; snapCam = false; deskA = key === 'ideas' ? 1 : 0; }
+    else if (key !== camKey) {
+      const fromRes = camKey === 'research';
+      camFrom = Object.fromEntries(Object.keys(XF).map(p => [p, { ...XF[p] }])); camStart = now; camKey = key;
+      if (!peek) showBanner(key, now, fromRes);
+    }
+    const u = clamp((now - camStart) / CAM_MS), e = easeIO(u);
+    for (const p in XF) XF[p] = u >= 1 || !camFrom ? T[p] : { s: lerp(camFrom[p].s, T[p].s, e), tx: lerp(camFrom[p].tx, T[p].tx, e), ty: lerp(camFrom[p].ty, T[p].ty, e) };
+    // the judge desk fades: out fast when leaving view 1, in once the glide back is mostly done
+    deskA = key === 'ideas' ? (u >= .6 || !camFrom ? Math.min(1, deskA + dt * 3) : 0) : Math.max(0, deskA - dt * 6);
+  }
+  setXF(null); L.bg(ctx, S);
+  resHits = [];
+  if (L.researchPanel && researchOk() && (camKey === 'research' || XF.research.s !== 1 || XF.research.tx !== 0)) { setXF('research'); L.researchPanel(ctx, S); setXF(null); if (L.researchFlight) L.researchFlight(ctx, S); }
+  setXF('pile'); L.pileFrame(ctx, S);
+  const sn = seenUpTo(S.r);
+  const hi = new Set(); S.calls.forEach(C => { if (C.started && !C.printed) C.hist.forEach(i => hi.add(i)); });
+  if (FS.cur && FS.cur.ph === 'fams' && D.rule) [D.rule.same.a, D.rule.same.b, D.rule.different.a, D.rule.different.b].forEach(t => { const i = D.cards.findIndex(x => x.t === t); if (i >= 0) hi.add(i); });
+  hits = [];
+  for (let i = 0; i < S.nPile; i++) { const p = posOf(L, i, S.lay); L.card(ctx, i, p, { pile: true, hi: hi.has(i) || i === hover, seen: sn[i], v: verdictOf(i) }); hits.push([i, MR(p)]); }
+  if (L.famPanel) { setXF('fams'); L.famPanel(ctx, S); }
+  gridHits = [];
+  if (L.gridPanel && D.measure) { setXF('grid'); L.gridPanel(ctx, S); setXF(null); if (gridOn(S) && L.gridFlight) L.gridFlight(ctx, S); }
+  afterHits = [];
+  if (L.afterPanel && afterOk() && (camKey === 'after' || XF.after.s !== 1 || XF.after.tx !== 0)) { setXF('after'); L.afterPanel(ctx, S); setXF(null); }
+  if (L.galleryPanel && galleryOk() && (camKey === 'gallery' || XF.gallery.s !== 1 || XF.gallery.tx !== 0)) { setXF('gallery'); L.galleryPanel(ctx, S); setXF(null); }
+  setXF('ideas');
+  L.judge(ctx, S);
+  S.calls.forEach((C, m) => {
+    ctx.save(); const sk = now - shakeAt[m]; if (sk < 180) ctx.translate(Math.sin(sk / 14) * 4 * (1 - sk / 180), Math.cos(sk / 11) * 3 * (1 - sk / 180));
+    L.machine(ctx, m, C, S); ctx.restore();
+    C.hist.forEach((i, k) => { hits.push([i, MR(L.slot(m, k)), true]); });
+  });
+  setXF(null);
+  S.calls.forEach((C, m) => {
+    if (!C.started || C.run > .3) return;
+    const fade = 1 - clamp(C.run / .3);
+    C.hist.forEach((i, k) => { const p = C.slotP(k); if (p > 0) L.thread(ctx, MP('pile', center(posOf(L, i, S.lay))), MP('ideas', center(L.slot(m, k))), p, fade); });
+  });
+  // this round's cards: tray → judge → pile
+  if (!S.done && !S.landed) {
+    const n = roundOut[S.r] || 1, ph = S.ph;
+    S.calls.forEach((C, m) => {
+      if (!C.printed) return;
+      const sk = now - shakeAt[m];
+      C.out.forEach((i, j) => {
+        const k = kOf[i], a = L.tray(m, j), jb = L.jcard(k);
+        if (tau < ph.judge) {
+          setXF('ideas');
+          const pop = sk < 220 ? 1 - sk / 220 : 0;
+          const r = { x: a.x, y: a.y - pop * 10, w: a.w, h: a.h };
+          L.card(ctx, i, r, { tray: true, hi: i === hover }); hits.push([i, MR(r)]);
+        } else if (S.feed < 1) {
+          setXF('ideas');
+          const st = ease(clamp((S.feed - k / n * .45) / .55));
+          L.card(ctx, i, lerpR(a, jb, st, 40), st >= 1 ? { bench: true } : { moving: true });
+        } else if (S.transfer <= 0) {
+          setXF('ideas');
+          const ts = S.stampAt(k), stamped = tau >= ts;
+          L.card(ctx, i, jb, { bench: true, v: stamped ? verdictOf(i) : null, age: stamped ? clamp((tau - ts) / Math.max(1e-6, (ph.je - ph.js) / 6)) : 0 }); hits.push([i, MR(jb)]);
+        } else {
+          setXF(null);
+          const st = ease(clamp((S.transfer - k / n * .45) / .55));
+          L.card(ctx, i, lerpR(MR(jb, 'ideas'), MR(posOf(L, i, S.lay), 'pile'), st, 50), st > .9 ? { pile: true, v: verdictOf(i) } : { moving: true, v: verdictOf(i) });
+        }
+      });
+    });
+  }
+  if (L.judgeTop) { setXF('ideas'); L.judgeTop(ctx, S); }
+  setXF(null);
+  if (L.desk && deskA > 0) { ctx.globalAlpha = deskA; L.desk(ctx, S); ctx.globalAlpha = 1; }
+  if (L.overlay) L.overlay(ctx, S);
+  // click targets on the stage: mini views, the families box when it isn't in focus, and the Auto button
+  miniHits = [];
+  if (L.panels) {
+    for (const p in PANELS) if (XF[p].s < .8 && XF[p].tx > -1000 && !(p === 'pile' && camKey === 'ideas') && (p !== 'grid' || D.measure) && (p !== 'after' || afterOk()) && (p !== 'gallery' || galleryOk()) && (p !== 'research' || researchOk())) { const r = MR(PANELS[p], p); L.miniFrame(ctx, p, r, PANELS[p].label); miniHits.push([p, r]); }
+    // peeking: say so, and how to go back
+    if (peek) { const t = `PEEK: ${PANELS[peek].label} AT THIS MOMENT · PLAY, DRAG OR ESC GOES BACK`, w = 14 + t.length * 7.2; L.viewBtn(ctx, { x: 1556 - w, y: 62, w, h: 20 }, t, true); }
+  }
+  // step 5: a hovered family's cells on the small table, and a leader line from its tile to the cell with most of its
+  // good ideas. Highlight only; nothing grows.
+  if (camKey === 'gallery' && D.measure && !fdOpen()) { const j = galTile(galOver); if (j != null) famOnMini(j); }
+  // sounds for the sorter: a clack per new family, a tick per card filed
+  if (playing && look === 'blueprint') {
+    const shown = FS.shownF || 0, settled = FS.cur ? [...FS.mv.keys()].filter((i, j) => FS.cur.p - j / FS.M * .6 >= .4).length : 0;
+    if (shown > sndFam) clack(.8 + (shown % 5) * .1);
+    if (settled > sndSettled) tickSound();
+    sndFam = shown; sndSettled = settled;
+  } else { sndFam = FS.shownF || 0; sndSettled = 0; }
+  L.hud(ctx, S);
+  if (banner && L.banner) { const a = now - banner.t; if (a > 2800 || a < 0) banner = null; else L.banner(ctx, banner, Math.min(1, a / 250, (2800 - a) / 500)); }
+  if (!dragging) scrubEl.value = scrubOf(tau);
+  scrubOut.textContent = progressLabel(S);
+  // the hash follows the step the playhead is in
+  if (!dragging) { const K = keyframes(); let st = null; for (const k of K) if (k.t <= tau + 1e-6) st = k.n; if (st !== hashStep) writeHash(st); }
+}
+
+// ---------- the clock ----------
+// One timeline, always following the run. Keyframes are where each step starts (where the camera moves to it): 0
+// research, 1 ideas, 2 families (the first sort, mid-pile), 3 the table, 4 after diminishing returns, 5 the good
+// families (the end). Playback holds HOLD_MS at each with the step's banner, then eases back up to speed. Dragging the
+// slider never holds.
+const HOLD_MS = 1500, RAMP_MS = 700, FLY = 4; // FLY: an after-DR idea is in the air for this many ideas' time
+let last = performance.now(), hold = null, rampFrom = -1e9;
+const KF_SHORT = { research: 'RESEARCH', ideas: 'IDEAS', fams: 'FAMILIES', grid: 'GRID', after: 'ARMS', gallery: 'GOOD FAMILIES' };
+function keyframes() {
+  if (!D) return [];
+  const K = [], P = postSeg(), seg = k => P.find(q => q.key === k), A = sched();
+  if (researchOk()) K.push({ n: 0, key: 'research', t: resStart() });
+  K.push({ n: 1, key: 'ideas', t: A[0].start });
+  const e0 = EV[0]; if (e0 && e0.round >= 0 && e0.round < R && sortAfter[e0.round]) K.push({ n: 2, key: 'fams', t: phases(e0.round, unitsPerSec()).tr });
+  if (D.measure && P.length > 1) K.push({ n: 3, key: 'grid', t: P[1].start });
+  if (afterOk() && seg('arms')) K.push({ n: 4, key: 'after', t: seg('arms').start });
+  if (galleryOk() && seg('gallery')) K.push({ n: 5, key: 'gallery', t: endT() });
+  return K.sort((x, y) => x.t - y.t);
+}
+// how many of an after-DR arm's ideas have been made (born) at progress p of its segment; each then flies FLY ideas' time
+const armBorn = (len, p) => Math.min(len, Math.floor(p * (len + FLY)));
+function tick(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (playing && !dragging) {
+    if (hold) {
+      if (now - hold.t0 >= hold.ms) { hold = null; rampFrom = now; if (tau >= endT() - 1e-9) { playing = false; syncPlay(); } }
+    } else {
+      const prev = tau, ramp = Math.max(.04, easeIO(clamp((now - rampFrom) / RAMP_MS)));
+      tau += dt * unitsPerSec() * ramp;
+      const k = keyframes().find(q => prev < q.t && tau >= q.t);
+      if (k) { tau = k.t; hold = { n: k.n, key: k.key, t0: now, ms: k.key === 'gallery' ? HOLD_MS * 1.6 : HOLD_MS }; showBanner(k.key, now); }
+      else if (tau >= endT()) { tau = endT(); playing = false; syncPlay(); }
+      const S = sched(), sp = unitsPerSec();
+      for (let r = findRound(prev); r <= findRound(tau) && r < R && prev < S[R - 1].end; r++) {
+        S[r].calls.forEach((c, m) => { if (prev < c.e && tau >= c.e) { shakeAt[m] = now; chachunk(.8); } });
+        const ph = phases(r, sp);
+        if (tau >= ph.js && prev < ph.je) roundCards[r].forEach((i, k2) => { const ts = stampTime(ph, r, k2); if (prev < ts && tau >= ts) stampSound(VG[i] === 1); });
+      }
+    }
+  }
+  draw(now);
+  requestAnimationFrame(tick);
+}
+
+// ---------- controls: Play, speed, the timeline slider and its keyframe notches ----------
+const playEl = document.getElementById('play'), speedEl = document.getElementById('speed'), speedOut = document.getElementById('speedOut');
+const scrubEl = document.getElementById('scrub'), scrubOut = document.getElementById('scrubOut'), sndEl = document.getElementById('snd'), notchEl = document.getElementById('notches');
+const SCRUB_MAX = 10000;
+let dragging = false, peek = null;
+// The slider's mapping, piecewise: breakpoints in time (the start, each keyframe, the end) and their positions (0..1).
+// Within a stretch, time runs linearly. layoutNotches builds it; until then it's linear.
+let TL = null;
+function posOfT(t) {
+  if (!TL) return clamp((t - startT()) / Math.max(1e-9, endT() - startT()));
+  const { B, P } = TL; if (t <= B[0]) return 0; if (t >= B[B.length - 1]) return 1;
+  let i = 0; while (i < B.length - 2 && t >= B[i + 1]) i++;
+  return P[i] + (P[i + 1] - P[i]) * (t - B[i]) / Math.max(1e-9, B[i + 1] - B[i]);
+}
+function tOfPos(f) {
+  if (!TL) return startT() + clamp(f) * (endT() - startT());
+  const { B, P } = TL; f = clamp(f); let i = 0; while (i < P.length - 2 && f >= P[i + 1]) i++;
+  return B[i] + (B[i + 1] - B[i]) * (f - P[i]) / Math.max(1e-9, P[i + 1] - P[i]);
+}
+const scrubOf = t => Math.round(posOfT(t) * SCRUB_MAX);
+function syncPlay() { playEl.textContent = playing ? 'Pause' : (tau >= endT() - 1e-6 ? 'Replay' : 'Play'); }
+function syncSpeed() { speedEl.value = speedV; speedOut.textContent = speedLabel(); }
+function endPeek() { peek = null; }
+playEl.onclick = () => {
+  ensureAudio(); endPeek(); hold = null; rampFrom = -1e9;
+  if (!playing && tau >= endT() - 1e-6) tau = startT();
+  playing = !playing; syncPlay();
+};
+speedEl.oninput = () => { speedV = +speedEl.value; speedOut.textContent = speedLabel(); layoutNotches(); };
+scrubEl.oninput = () => { dragging = true; endPeek(); hold = null; tau = tOfPos(+scrubEl.value / SCRUB_MAX); };
+scrubEl.onchange = () => { dragging = false; syncPlay(); };
+// snap the playhead to keyframe n (or the nearest the run has); from the hash, the camera jumps instead of gliding
+function snapTo(n, jump = false) {
+  const K = keyframes(); if (!K.length) return null;
+  const k = K.find(q => q.n === n) || K.find(q => q.n > n) || K[K.length - 1];
+  tau = k.t; hold = null; endPeek(); if (jump) snapCam = true;
+  syncPlay(); writeHash(k.n); return k;
+}
+// the notches under the slider, one per keyframe, all on one row. Each stretch between keyframes gets bar width in
+// proportion to its playback time, but never less than its two labels need side by side; the first label hangs right
+// from its tick and the last left. If even that doesn't fit, labels get shorter (then just numbers).
+const KF_SHORTER = { research: 'RESEARCH', ideas: 'IDEAS', fams: 'FAMILIES', grid: 'GRID', after: 'ARMS', gallery: 'GOOD FAMS' };
+function layoutNotches() {
+  if (!D || !notchEl) return;
+  const K = keyframes(), t0 = startT(), t1 = endT(), W2 = Math.max(200, (notchEl.getBoundingClientRect().width || 1200) - 16);
+  for (const names of [KF_SHORT, KF_SHORTER, null]) {
+    const labels = K.map(k => k.n + (names ? ' ' + names[k.key] : ''));
+    notchEl.innerHTML = K.map((k, j) => `<button type="button" data-n="${k.n}" aria-label="Step ${k.n}: ${KF_SHORT[k.key].toLowerCase()}"><i></i>${labels[j]}</button>`).join('');
+    const bs = Array.from(notchEl.children || []), w = labels.map((l, j) => (bs[j] && bs[j].getBoundingClientRect && bs[j].getBoundingClientRect().width) || 8 * l.length + 8);
+    // breakpoints: the start, every keyframe, the end (keyframe 5 is the end itself)
+    const B = [t0, ...K.map(k => k.t)]; if (B[B.length - 1] < t1 - 1e-9) B.push(t1);
+    const n = B.length - 1, d = [], need = [];
+    for (let i = 0; i < n; i++) {
+      d.push(Math.max(0, B[i + 1] - B[i]));
+      // stretch i ends at keyframe i (the first stretch is start→K[0]); between K[i-1] and K[i] both labels need room
+      const ka = i - 1, kb = i < K.length ? i : -1, last = kb === K.length - 1 && B[i + 1] >= t1 - 1e-9;
+      const right = ka < 0 ? 0 : ka === 0 ? w[0] : w[ka] / 2, left = kb < 0 ? 0 : last ? w[kb] : kb === 0 ? 0 : w[kb] / 2;
+      need.push(ka < 0 && kb >= 0 ? 0 : (right + left + 14) / W2);
+    }
+    if (need.reduce((a, b) => a + b, 0) > .92 && names) continue;
+    // shares: by time, but at least `need`; the stretches held at their minimum are fixed and the rest share what's left
+    const D2 = d.reduce((a, b) => a + b, 0) || 1, fixed = new Array(n).fill(false); let sh = d.map(x => x / D2);
+    for (let it = 0; it < n + 1; it++) {
+      const fixedSum = need.reduce((a, b, i) => a + (fixed[i] ? b : 0), 0), freeD = d.reduce((a, b, i) => a + (fixed[i] ? 0 : b), 0) || 1;
+      sh = d.map((x, i) => fixed[i] ? need[i] : (1 - fixedSum) * x / freeD);
+      let changed = false; sh.forEach((x, i) => { if (!fixed[i] && x < need[i]) { fixed[i] = true; changed = true; } }); if (!changed) break;
+    }
+    const P = [0]; sh.forEach(x => P.push(P[P.length - 1] + x)); P[P.length - 1] = 1;
+    TL = { B, P };
+    bs.forEach((b, j) => { if (!K[j]) return; const f = posOfT(K[j].t); b.style.setProperty('--f', f.toFixed(5)); b.dataset.align = j === 0 && f < .05 ? 'left' : j === K.length - 1 && f > .95 ? 'right' : 'mid'; });
+    break;
+  }
+}
+notchEl.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button[data-n]'); if (b) snapTo(+b.dataset.n); });
+// the readout: ideas so far and the step; after the pile, the extension to diminishing returns and the arms count on
+const STEP_WORD = { final: '2 families: a final check sort', discover: '3 grid: listing values', file: '3 grid: filing', split: '3 grid: catch-all check', coarsen: '3 grid: compressing', table: '3 grid', extend: 'more piling before the arms', arms: '4 arms: generating', verdict: '4 arms: judging', result: '4 arms: new good cells', gallery: '5 good families' };
+function progressLabel(S) {
+  const f = n => n.toLocaleString();
+  if (!S.done) return S.t < sched()[0].start ? '0 research · no ideas yet' : `${f(S.nPile)} ideas · round ${S.r + 1}/${R}`;
+  const A = D.after, ph = S.post; if (!ph) return `${f(N)} ideas · done`;
+  let s = `${f(N)} ideas`;
+  if (A && A.dr) {
+    const P = postSeg(), jx = P.findIndex(q => q.key === 'extend'), ja = P.findIndex(q => q.key === 'arms'), extN = Math.max(0, A.dr.ideas - A.pileEnd);
+    if (jx >= 0 && ph.j >= jx) s = `${f(A.pileEnd)} + ${f(ph.j === jx ? Math.floor(extN * ph.p) : extN)} more`;
+    if (ja >= 0 && ph.j >= ja) { if (jx < 0) s += ` (arms from ${f(A.dr.ideas)})`; s += ' · arms ' + AF.arms.filter(q => q.xs).map(q => ph.j === ja ? armBorn(q.xs.length, ph.p) : q.xs.length).join(' / '); }
+  }
+  return s + ' · ' + (STEP_WORD[ph.key] || ph.key);
+}
+sndEl.onclick = () => { soundOn = !soundOn; sndEl.textContent = soundOn ? 'Sound on' : 'Sound off'; sndEl.setAttribute('aria-pressed', soundOn); if (soundOn) ensureAudio(); };
+document.addEventListener('keydown', e => {
+  if (fdOpen()) {
+    if (e.key === 'Escape') closeFd(); else if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') fdStep(e.code === 'ArrowRight' ? 1 : -1);
+    else if (e.code === 'ArrowDown' || e.code === 'PageDown') fdFamStep(1); else if (e.code === 'ArrowUp' || e.code === 'PageUp') fdFamStep(-1); else return;
+    e.preventDefault(); e.stopImmediatePropagation(); return;
+  }
+  if (e.target.closest && e.target.closest('input, button, a')) return;
+  if (e.key === 'Escape' && peek) { endPeek(); return; }
+  if (e.code === 'Space') { e.preventDefault(); playEl.click(); return; }
+  const dn = /^Digit([0-5])$/.exec(e.code); if (dn) { snapTo(+dn[1]); return; }
+  // ← →: a round at a time in the pile; after it, keyframe to keyframe
+  if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') {
+    const fwd = e.code === 'ArrowRight', pileEnd = sched()[R - 1].end; endPeek(); hold = null;
+    if (tau < pileEnd - 1e-9 && (fwd || tau > sched()[0].start)) { const r = findRound(tau) + (fwd ? 1 : -1); tau = r >= R ? pileEnd : r < 0 ? startT() : sched()[r].start; }
+    else { const K = keyframes(), k = fwd ? K.find(q => q.t > tau + 1e-6) : [...K].reverse().find(q => q.t < tau - 1e-6); if (k) snapTo(k.n); else if (!fwd) tau = startT(); }
+    syncPlay();
+  }
+});
+
+// hover & pin
+function stagePoint(e) { const b = cv.getBoundingClientRect(); return { x: (e.clientX - b.left) / b.width * W, y: (e.clientY - b.top) / b.height * H, bx: e.clientX - b.left, by: e.clientY - b.top, bw: b.width }; }
+function hitAt(p) {
+  for (let j = hits.length - 1; j >= 0; j--) { const [i, r] = hits[j]; const pad = r.w < 6 ? 2 : 0; if (p.x >= r.x - pad && p.x <= r.x + r.w + pad && p.y >= r.y && p.y <= r.y + r.h) return i; }
+  return null;
+}
+const histCount = new Map();
+const esc = s => String(s || '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+function verdictHTML(i) {
+  const v = D.cards[i].v;
+  if (!v) return '<div class="vd">No verdict recorded</div>';
+  if (!judged(i, lastS)) return '<div class="vd">Not judged yet</div>';
+  const [bf, q, pl, nv, pr, why] = v, good = VG[i] === 1;
+  const prod = pr >= 0 && D.products ? `“${D.products[pr]}”` : 'a real product';
+  const tests = [
+    ['Asked-for', bf === 2 ? 'off: not what they asked' : bf === 1 ? 'does a real part of the job' : 'does the whole job', bf !== 2],
+    ['Works', pl === 0 ? 'could be built from its parts and work' : pl === 1 ? 'doubtful: a key part is unproven' : 'no', STRICT ? pl === 0 : pl !== 2],
+    ['New', nv === 0 ? 'unlike every known product' : (nv === 1 ? 'a variant of ' : 'essentially ') + prod, nv === 0],
+    ['Quality', STRICT ? `${q} of 5` : `${q} of 5 (ranks good ideas; not a test)`, STRICT ? q >= 3 : null]];
+  return `<div class="vd ${good ? 'good' : 'bad'}">${good ? (STRICT ? 'Good: passes all four tests' : 'Good: on brief, not impossible, not already made') : 'Bad'}</div><ul class="tests">${tests.map(([k, s, ok]) => `<li class="${ok === null ? 'na' : ok ? 'ok' : 'no'}"><span>${ok === null ? '·' : ok ? '✓' : '✗'}</span><b>${k}:</b> ${esc(s)}</li>`).join('')}</ul><p class="why">Codex: “${esc(why)}”</p>`;
+}
+function famAt(p) { if (look !== 'blueprint') return null; for (const [f, r] of famHits) if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) return f; return null; }
+function placeTip(p) {
+  tipEl.hidden = false;
+  const tw = tipEl.offsetWidth, th = tipEl.offsetHeight, bh = cv.getBoundingClientRect().height;
+  let x = p.bx + 14, y = p.by + 14; if (x + tw > p.bw) x = p.bx - tw - 14; if (y + th > bh) y = Math.max(0, p.by - th - 14);
+  tipEl.style.left = Math.max(0, x) + 'px'; tipEl.style.top = y + 'px';
+}
+function showFamTip(f, p) {
+  if (f === -1) { const r = D.rule; tipEl.innerHTML = `<div class="nm">The rule</div><p>${esc(r.rule)}</p><p class="why"><b>Same family:</b> “${esc(r.same.a)}” and “${esc(r.same.b)}”: ${esc(r.same.why)}</p><p class="why"><b>Different:</b> “${esc(r.different.a)}” and “${esc(r.different.b)}”: ${esc(r.different.why)}</p><p class="meta">Written once by Codex at ${EV[0] ? EV[0].ideas : '?'} ideas, then fixed.</p>`; placeTip(p); return; }
+  if (f === 0) { tipEl.innerHTML = `<div class="nm">None of these</div><p>Ideas Codex said fit no family's definition. When ${D.settings ? D.settings.noneLimit : 20} or more collect here, Codex makes new families from them and files them again.</p><p class="why">${FS ? FS.none : 0} here now.</p>`; placeTip(p); return; }
+  const F = D.fams[f - 1], n = FS ? FS.famCount[f] : 0, g = FS ? FS.famGood[f] : 0, E = EV[famEv[f]];
+  tipEl.innerHTML = `<div class="nm">Family ${f}</div><div class="tt">${esc(F.n)}</div><p>${esc(F.d)}</p><div class="vd ${g ? 'good' : 'bad'}">${g ? 'Good family' : 'No good idea in it yet'}</div><p class="why">${n} ideas so far, ${g} good. Made at ${E ? E.ideas : '?'} ideas${E && E.first ? ', with the rule' : ', from the none bin'}.</p>`;
+  placeTip(p);
+}
+function famLine(i) {
+  if (!FS || !lastS || !D.fams || i >= (lastS.landed || lastS.done ? lastS.nPile : cum[Math.min(lastS.r + 1, R)])) return '';
+  const l = FS.loc(i);
+  return `<p class="meta">${l === 'U' ? 'Not filed into a family yet.' : l === 'N' ? 'Filed under “none of these” (for now).' : 'Family: ' + esc(D.fams[D.filed[i] - 1].n) + '.'}</p>`;
+}
+function showTip(i, p) {
+  if (i === null) { tipEl.hidden = true; return; }
+  const c = D.cards[i];
+  const [r, m] = [roundOf[i], D.rounds[roundOf[i]].calls.findIndex(cl => cl.out.includes(i))];
+  const gp = GPIC.get(i); if (gp) tipEl.classList.add('wide'); else tipEl.classList.remove('wide');
+  tipEl.innerHTML = `<button class="x" type="button" aria-label="Close">×</button>${gp ? `<img class="pic" src="${esc(DATA + gp.pic)}" alt="">` : ''}<div class="nm">${nameOf(i)}</div><div class="tt">${esc(c.t)}</div><p>${esc(c.w)}</p>${GSHOW.has(i) && c.h ? `<p><b>How it works:</b> ${esc(c.h)}</p>` : ''}${c.p ? `<p><b>Printed:</b> ${esc(c.p)}</p>` : ''}${c.b ? `<p><b>Bought:</b> ${esc(c.b)}</p>` : ''}${verdictHTML(i)}${famLine(i)}${GSHOW.get(i) === 'flagged' ? '<p class="meta">Picture flagged: none of three attempts passed the picture check; this is the one Claude judged closest to the description.</p>' : GSHOW.get(i) === 'unchecked' ? '<p class="meta">This picture has not been checked against the description.</p>' : GSHOW.get(i) === 'none' ? '<p class="meta">No picture yet.</p>' : ''}<div class="meta">Round ${r + 1}, machine ${m + 1}. Shown to ${histCount.get(i) || 0} later calls over the whole run.</div>`;
+  tipEl.hidden = false;
+  const tw = tipEl.offsetWidth, th = tipEl.offsetHeight, bh = cv.getBoundingClientRect().height;
+  let x = p.bx + 14, y = p.by + 14; if (x + tw > p.bw) x = p.bx - tw - 14; if (y + th > bh) y = Math.max(0, p.by - th - 14);
+  tipEl.style.left = Math.max(0, x) + 'px'; tipEl.style.top = y + 'px';
+}
+cv.addEventListener('mousemove', e => {
+  if (pinned !== null) return; const p = stagePoint(e);
+  const mh = miniAt(p); overPanel = mh;
+  if (mh) { hover = null; galOver = null; cv.style.cursor = 'pointer'; tipEl.hidden = true; return; }
+  hover = hitAt(p); galOver = camKey === 'gallery' ? galAt(p) : null;
+  const rs = hover === null && camKey === 'research' ? resAt(p) : null;
+  if (rs !== null) { cv.style.cursor = 'default'; showResTip(rs, p); return; }
+  const af = hover === null ? afterAt(p) : null;
+  if (af !== null) { cv.style.cursor = 'pointer'; showAfterTip(af, p); return; }
+  const g = hover === null ? gridAt(p) : null;
+  if (g !== null) { cv.style.cursor = 'pointer'; showCellTip(g, p); return; }
+  const f = hover === null ? famAt(p) : null;
+  cv.style.cursor = hover !== null || f !== null || galOver ? 'pointer' : 'default';
+  if (f !== null) showFamTip(f, p); else showTip(hover, p);
+});
+// view 5's bands scroll inside the panel: the wheel moves them while the pointer is over the panel's tile area
+cv.addEventListener('wheel', e => {
+  if (camKey !== 'gallery' || fdOpen() || !galArea || galMaxScroll <= 0) return;
+  const p = stagePoint(e), r = MR(galArea, 'gallery'); if (p.x < r.x || p.x > r.x + r.w || p.y < r.y || p.y > r.y + r.h) return;
+  e.preventDefault();
+  const px = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? galArea.h : 1;
+  galScroll = clamp(galScroll + e.deltaY * px * (W / p.bw) / (xfOf('gallery').s || 1), 0, galMaxScroll);
+  galOver = galAt(p);
+}, { passive: false });
+cv.addEventListener('mouseleave', () => { overPanel = null; if (pinned === null) { hover = null; tipEl.hidden = true; } });
+let overPanel = null, gridHits = [], afterHits = [], resHits = [];
+function resAt(p) { if (look !== 'blueprint') return null; for (const [k, r] of resHits) if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) return k; return null; }
+function showResTip(j, p) {
+  const it = resItems()[j]; if (!it) return;
+  tipEl.classList.remove('wide');
+  tipEl.innerHTML = `<div class="nm">Real product ${j + 1} of ${resItems().length}</div><div class="tt">${esc(it.t)}</div>${it.s ? `<p>${esc(it.s)}</p>` : ''}${it.d ? `<p class="meta">Source: ${esc(it.d)}${it.k ? ' · ' + esc(it.k) : ''}</p>` : ''}<p class="meta">Found by the research step before any ideas. The judge compares every idea with it, and it's filed on the grid too.</p>`;
+  placeTip(p);
+}
+function afterAt(p) { if (look !== 'blueprint') return null; for (const [k, r] of afterHits) if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) return k; return null; }
+const cellName = k => { const M = D.measure, [h, w] = String(k).split('.').map(Number); return (M.wg[w - 1] ? M.wg[w - 1].n : '?') + ' × ' + (M.hg[h - 1] ? M.hg[h - 1].n : '?'); };
+const ARM = { gap: 'Fill the gaps', map: 'Novelty cells', fam: 'Novelty families', pile: 'More of the same' };
+function showAfterTip(k, p) {
+  const [arm, cell] = k.split('|'), xs = (D.after[arm] || []).filter(x => x.l.join('.') === cell), good = xs.filter(x => x.g);
+  const newGood = good.length && !AF.goodAtDr.has(cell);
+  tipEl.innerHTML = `<div class="nm">${esc(ARM[arm])}</div><div class="tt">${esc(cellName(cell))}</div><div class="vd ${good.length ? 'good' : 'bad'}">${newGood ? 'A new good cell' : good.length ? 'Good, but this cell already had a good idea when the arms started' : xs.length ? 'No good idea here' : 'Nothing landed here'}</div>`
+    + xs.slice(0, 5).map(x => `<p><b>${esc(x.t)}</b>${x.g ? ' <span class="muted">(good' + (x.d ? ', a different family' : '') + ')</span>' : ''}<br><span class="muted">${esc(x.w)}</span></p>`).join('') + (xs.length > 5 ? `<p class="meta">and ${xs.length - 5} more</p>` : '');
+  placeTip(p);
+}
+function gridAt(p) { if (look !== 'blueprint') return null; for (const [k, r] of gridHits) if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) return k; return null; }
+function showCellTip(k, p) {
+  const M = D.measure, [h, w] = k.split('.').map(Number), xs = MS.cells.get(k) || [], ps = MS.prods.get(k) || [], g = xs.filter(i => VG[i]).length;
+  tipEl.innerHTML = `<div class="nm">${xs.length ? xs.length + ' idea' + (xs.length > 1 ? 's' : '') : 'Empty cell'}</div><p><b>How it works:</b> ${esc(M.hg[h - 1].n)}. <span class="muted">${esc(M.hg[h - 1].d)}</span></p><p><b>What it is:</b> ${esc(M.wg[w - 1].n)}. <span class="muted">${esc(M.wg[w - 1].d)}</span></p>`
+    + `<div class="vd ${g ? 'good' : 'bad'}">${g ? g + ' good' : xs.length ? 'No good idea here' : ps.length ? 'Only real products here' : 'A gap: no idea, no product'}</div>`
+    + (ps.length ? `<p class="why"><b>Real products:</b> ${ps.map(j => esc(D.products[j])).join('; ')}</p>` : '')
+    + (xs.length ? `<p class="why">${xs.slice(0, 6).map(i => nameOf(i) + ' ' + esc(D.cards[i].t)).join('; ')}${xs.length > 6 ? '; …' : ''}</p>` : '');
+  placeTip(p);
+}
+function miniAt(p) { for (const [k, r] of miniHits) { const pad = k === 'auto' ? 0 : 6; if (p.x >= r.x - pad && p.x <= r.x + r.w + pad && p.y >= r.y - (k === 'auto' ? 0 : 18) && p.y <= r.y + r.h + pad) return k; } return null; }
+function galAt(p) { if (look !== 'blueprint') return null; for (let j = galHits.length - 1; j >= 0; j--) { const [k, r] = galHits[j]; if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) return k; } return null; }
+// the family detail: one family large. ← → step through its ideas, ↑ ↓ (or PgUp/PgDn) through the families.
+const fdEl = document.getElementById('fd'), fdImg = document.getElementById('fdImg');
+let fdFam = 0, fdIdx = 0;
+const fdOpen = () => !fdEl.hidden;
+const fdById = id => document.getElementById(id);
+// The carousel's list: card indices. By default the family's top good ideas (the ones with pictures); after a click on
+// a lit cell of the mini-table, every idea of the family in that cell, good ones first. ← → step within the list.
+let fdCell = null, fdList = [], fdHoverK = null, FDM = null;
+function fdIdeasIn(j, k) {
+  const g = D.goodFams[j], M = D.measure, xs = [];
+  for (let i = 0; i < N; i++) { if (FILED()[i] !== g.f) continue; const fc = M.fine[i]; if (!fc || !fc[0] || !fc[1]) continue; if (M.hMap[fc[0] - 1] + '.' + M.wMap[fc[1] - 1] === k) xs.push(i); }
+  const q = i => (D.cards[i].v ? D.cards[i].v[1] : 0);
+  return xs.sort((a, b) => VG[b] - VG[a] || (GPIC.has(b) ? 1 : 0) - (GPIC.has(a) ? 1 : 0) || q(b) - q(a) || a - b);
+}
+function fdSetList() { const g = D.goodFams[fdFam]; fdList = fdCell ? fdIdeasIn(fdFam, fdCell) : g.members.map(m => m.i); fdIdx = clamp(fdIdx, 0, Math.max(0, fdList.length - 1)); }
+function openFd(j, k = 0) {
+  const F = D.goodFams || []; if (!F[j]) return;
+  fdFam = j; fdCell = null; fdIdx = k; fdSetList(); hover = null; tipEl.hidden = true; unpin();
+  renderFd(); fdEl.hidden = false; writeHash();
+}
+function openFdByF(f) { const j = (D.goodFams || []).findIndex(g => g.f === f); if (j >= 0) openFd(j); }
+function closeFd() { if (fdEl.hidden) return; fdEl.hidden = true; if (fdImg.removeAttribute) fdImg.removeAttribute('src'); writeHash(); }
+function fdStep(d) { if (!D.goodFams[fdFam]) return; fdIdx = clamp(fdIdx + d, 0, fdList.length - 1); renderFd(); }
+function fdFamStep(d) { const n = (D.goodFams || []).length; if (!n) return; fdFam = clamp(fdFam + d, 0, n - 1); fdCell = null; fdIdx = 0; fdSetList(); renderFd(); writeHash(); }
+function fdPickCell(k) { fdCell = k; fdIdx = 0; fdSetList(); renderFd(); }
+function renderFd() {
+  const F = D.goodFams || [], g = F[fdFam]; if (!g) return;
+  const i = fdList[fdIdx], c = cardAt(i), gp = GPIC.get(i), st = GSHOW.get(i) || 'none', n = fdList.length, r = galHomes().fams[fdFam];
+  fdById('fdCount').textContent = `family ${fdFam + 1} of ${F.length} · ${g.nGood} good idea${g.nGood === 1 ? '' : 's'}` + (g.isNew ? ` · new, none of its good ideas from the pile: ${g.arms.map(a => ARM_NAME[a].toLowerCase()).join(' + ')}` : g.src ? ` · ${g.src.b} from the pile${g.src.p + g.src.g + g.src.m ? `, ${g.src.p + g.src.g + g.src.m} after` : ''}` : '');
+  fdById('fdName').textContent = g.name; fdById('fdDef').textContent = g.definition;
+  fdById('fdPrevF').disabled = fdFam === 0; fdById('fdNextF').disabled = fdFam === F.length - 1;
+  // the picture, or the idea as a text card (only each family's top good ideas were drawn)
+  if (gp) { fdImg.src = DATA + gp.full; fdImg.hidden = false; fdImg.alt = 'Picture of ' + c.t; } else { if (fdImg.removeAttribute) fdImg.removeAttribute('src'); fdImg.hidden = true; fdImg.alt = ''; }
+  const none = fdById('fdNone'); none.hidden = !!gp;
+  none.innerHTML = gp ? '' : `<div class="fd-card"><b>${esc(c.t)}</b><span>${esc(c.w)}</span><em>${vgAt(i) ? 'Good' : 'Not good'} by Codex · ${i < 0 ? (g.isNew ? 'made by an arm after the stop' : 'from the pile, after the first sort') + ' · ' : ''}no picture: only each family's top good ideas were drawn</em></div>`;
+  fdById('fdStage').classList[st === 'flagged' ? 'add' : 'remove']('flagged');
+  fdById('fdPrev').hidden = fdById('fdNext').hidden = n < 2; fdById('fdPrev').disabled = fdIdx === 0; fdById('fdNext').disabled = fdIdx === n - 1;
+  // which ideas the carousel holds
+  fdById('fdFilter').innerHTML = fdCell ? `<span class="chip">in ${esc(galCellName(fdCell))} · ${n} of ${r.n} · <button type="button" data-all>show all</button></span>` : `<span class="hint">The family's top good ideas. Click a lit cell on the grid to see its ideas there.</span>`;
+  // the thumbnail strip: up to 9 around the current one
+  const from = clamp(fdIdx - 4, 0, Math.max(0, n - 9));
+  fdById('fdThumbs').innerHTML = n < 2 ? '' : fdList.slice(from, from + 9).map((ii, kk) => { const k = from + kk, q = GPIC.get(ii); return `<button type="button" data-k="${k}" aria-label="${esc(cardAt(ii).t)}" aria-current="${k === fdIdx}">${q ? `<img src="${esc(DATA + q.pic)}" alt="">` : `<span>${esc(cardAt(ii).t)}</span>`}</button>`; }).join('');
+  fdById('fdN').textContent = fdCell ? `idea ${fdIdx + 1} of ${n} in this cell · ${vgAt(i) ? 'good' : 'not good'}` : n > 1 ? `idea ${fdIdx + 1} of ${n} shown` : 'the only good idea shown';
+  fdById('fdTitle').textContent = c.t; fdById('fdWhat').textContent = c.w;
+  renderFdMap();
+  fdById('fdHow').innerHTML = c.h ? `<b>How it works:</b> ${esc(c.h)}` : '';
+  fdById('fdParts').innerHTML = (c.p ? `<b>Printed:</b> ${esc(c.p)}<br>` : '') + (c.b ? `<b>Bought:</b> ${esc(c.b)}` : '');
+  fdById('fdMeta').textContent = st === 'flagged' ? 'Picture flagged: none of three attempts passed the picture check; this is the one Claude judged closest to the description.' : st === 'unchecked' ? 'This picture has not been checked against the description.' : st === 'pass' ? 'Picture checked against the description by Claude.' : 'No picture for this idea.';
+}
+// the detail's mini-table: a small copy of the counting table, this family's cells lit by their share of its ideas (the
+// cell with most of its good ideas outlined in white), real products as coral corners. Hover a cell for its names and
+// counts; click a lit one to see the family's ideas there (the chosen cell outlined in yellow).
+function renderFdMap() {
+  const GH = galHomes(), r = GH.fams[fdFam], M = D.measure, cv2 = fdById('fdMap'), cap = fdById('fdMapCap');
+  const nh = M.hg.length, nw = M.wg.length, cw = Math.max(6, Math.min(28, 346 / nh)), ch = Math.max(5, Math.min(cw * .75, 260 / nw)), W2 = nh * cw + 2, H2 = nw * ch + 2;
+  FDM = { cw, ch, nh, nw };
+  const dpr = devicePixelRatio || 1; cv2.width = Math.round(W2 * dpr); cv2.height = Math.round(H2 * dpr); cv2.style.width = W2 + 'px'; cv2.style.height = H2 + 'px';
+  const c = cv2.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W2, H2);
+  const max = Math.max(1, ...r.all.values());
+  for (let h = 1; h <= nh; h++) for (let w = 1; w <= nw; w++) {
+    const k = h + '.' + w, x = 1 + (h - 1) * cw, y = 1 + (w - 1) * ch, n = r.all.get(k) || 0;
+    c.fillStyle = (MS.cells.get(k) || []).length ? 'rgba(4,16,32,.45)' : 'rgba(4,16,32,.75)'; c.fillRect(x + .5, y + .5, cw - 1, ch - 1);
+    if (n) { c.fillStyle = `rgba(127,224,255,${.5 + .5 * Math.sqrt(n / max)})`; c.fillRect(x + .5, y + .5, cw - 1, ch - 1); }
+    if (MS.prods.has(k)) { const t = Math.max(4, Math.min(cw, ch) * .45); c.fillStyle = '#ff9d7a'; c.beginPath(); c.moveTo(x + .5, y + .5); c.lineTo(x + t, y + .5); c.lineTo(x + .5, y + t); c.closePath(); c.fill(); }
+    if (k === r.home) { c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.strokeRect(x + 1, y + 1, cw - 2, ch - 2); }
+    if (k === fdCell) { c.strokeStyle = '#ffd447'; c.lineWidth = 2.5; c.strokeRect(x + .5, y + .5, cw - 1, ch - 1); }
+    if (k === fdHoverK) { c.strokeStyle = '#ffffff'; c.lineWidth = 1; c.setLineDash([2, 2]); c.strokeRect(x + .5, y + .5, cw - 1, ch - 1); c.setLineDash([]); }
+  }
+  cv2.style.cursor = fdHoverK && r.all.has(fdHoverK) ? 'pointer' : 'default';
+  if (!r.home) { cap.textContent = 'None of its ideas landed on the grid.'; return; }
+  const withProd = [...r.all.keys()].filter(k => MS.prods.has(k)).length;
+  cap.textContent = `Across: ${M.axes[0].n.toLowerCase()}; down: ${M.axes[1].n.toLowerCase()}. Its ${r.n} ideas on the grid sit in ${r.all.size} cell${r.all.size === 1 ? '' : 's'}, the most (${Math.round(100 * r.all.get(r.home) / r.n)}%) in ${galCellName(r.home)}. ${withProd ? `${withProd} of those cells hold a real product.` : 'None of those cells holds a real product.'}`;
+}
+function fdMapCell(e) {
+  if (!FDM) return null; const b = fdById('fdMap').getBoundingClientRect(), x = e.clientX - b.left - 1, y = e.clientY - b.top - 1;
+  const h = Math.floor(x / FDM.cw) + 1, w = Math.floor(y / FDM.ch) + 1; return h >= 1 && h <= FDM.nh && w >= 1 && w <= FDM.nw ? h + '.' + w : null;
+}
+fdById('fdMap').addEventListener('mousemove', e => {
+  const k = fdMapCell(e); if (k === fdHoverK) return; fdHoverK = k;
+  const r = galHomes().fams[fdFam], out = fdById('fdMapHover');
+  if (!k) out.textContent = ''; else { const n = r.all.get(k) || 0, ps = MS.prods.get(k) || []; out.textContent = `${galCellName(k)}: ${n ? `${n} of its ideas${n ? ' (click to see them)' : ''}` : 'none of its ideas'}${ps.length ? ` · real products: ${ps.map(j => D.products[j]).join('; ')}` : ''}`; }
+  renderFdMap();
+});
+fdById('fdMap').addEventListener('mouseleave', () => { fdHoverK = null; fdById('fdMapHover').textContent = ''; renderFdMap(); });
+fdById('fdMap').addEventListener('click', e => { const k = fdMapCell(e); if (k && galHomes().fams[fdFam].all.has(k)) fdPickCell(k); });
+fdById('fdFilter').addEventListener('click', e => { if (e.target.closest && e.target.closest('button[data-all]')) { fdCell = null; fdIdx = 0; fdSetList(); renderFd(); } });
+fdById('fdX').addEventListener('click', closeFd);
+fdById('fdPrev').addEventListener('click', () => fdStep(-1));
+fdById('fdNext').addEventListener('click', () => fdStep(1));
+fdById('fdPrevF').addEventListener('click', () => fdFamStep(-1));
+fdById('fdNextF').addEventListener('click', () => fdFamStep(1));
+fdById('fdThumbs').addEventListener('click', e => { const b = e.target.closest && e.target.closest('button[data-k]'); if (b) { fdIdx = +b.dataset.k; renderFd(); } });
+fdEl.addEventListener('click', e => { if (e.target === fdEl) closeFd(); });
+function unpin() { pinned = null; tipEl.classList.remove('pinned'); hover = null; tipEl.hidden = true; }
+tipEl.addEventListener('click', e => { if (pinned !== null) { e.stopPropagation(); unpin(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { unpin(); tipEl.hidden = true; } });
+document.addEventListener('click', e => { if (pinned !== null && !cv.contains(e.target) && !tipEl.contains(e.target)) unpin(); });
+cv.addEventListener('click', e => { const p = stagePoint(e);
+  if (pinned !== null) { const i = hitAt(p); if (i === null || i === pinned) { unpin(); return; } }
+  const mh = miniAt(p); if (mh) { peek = mh === 'pile' ? 'ideas' : mh; hold = null; playing = false; syncPlay(); return; }
+  if (camKey === 'gallery') {
+    // a tile, anywhere on it, opens that family's detail
+    const t = galTile(galAt(p)); if (t !== null) { openFd(t); return; }
+  }
+  const i = hitAt(p); if (pinned !== null && (i === null || i === pinned)) { pinned = null; tipEl.classList.remove('pinned'); hover = null; tipEl.hidden = true; return; } if (i !== null) { pinned = i; hover = i; showTip(i, p); tipEl.classList.add('pinned'); } });
+
+// ---------- the hash: #<run>/<step 0-5>[/f<family>] ----------
+// #d8b2e4/3 opens that run with the playhead on keyframe 3; /f12 opens family 12's detail (on step 5). The page keeps it
+// up to date as the playhead moves (replaceState, so Back isn't filled with steps). Old links' look and "auto" parts
+// are ignored.
+let curKey = null;
+const OLD_WORDS = new Set(['factory', 'blueprint', 'catalogue', 'minimal', 'auto']);
+function parseHash() {
+  const out = {}; let raw = ''; try { raw = decodeURIComponent(location.hash.slice(1)); } catch (e) { raw = location.hash.slice(1); }
+  for (const t of raw.split('/').map(x => x.trim()).filter(Boolean)) {
+    // the run comes first (a run key can look like a family, e.g. f74981)
+    if (/^[0-5]$/.test(t)) out.step = +t; else if (OLD_WORDS.has(t.toLowerCase())) continue; else if (!out.run && !(/^f\d{1,3}$/i.test(t) && runIndex.length && !runIndex.some(x => x.key === t))) out.run = t; else if (/^f\d+$/i.test(t)) out.fam = +t.slice(1);
+  }
+  return out;
+}
+function writeHash(n) {
+  if (n !== undefined) hashStep = n;
+  if (typeof history === 'undefined' || !history.replaceState || !curKey) return;
+  const fam = D && fdEl && !fdEl.hidden && D.goodFams && D.goodFams[fdFam] ? 'f' + D.goodFams[fdFam].f : null;
+  const h = '#' + [curKey, hashStep != null ? String(hashStep) : null, fam].filter(x => x != null).join('/');
+  if (location.hash !== h) history.replaceState(null, '', h);
+}
+function applyHash(h) {
+  if (!D) return;
+  if (h.step != null) snapTo(h.step, true); else if (h.fam) snapTo(5, true);
+  if (h.fam) openFdByF(h.fam); else closeFd();
+}
+window.addEventListener('hashchange', () => {
+  const h = parseHash();
+  if (h.run && h.run !== curKey && runIndex.some(x => x.key === h.run)) { runSel.value = h.run; loadRun(h.run).then(() => applyHash(h)); }
+  else applyHash(h);
+});
+function resize() { const b = cv.getBoundingClientRect(); const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(b.width * dpr); cv.height = Math.round(b.height * dpr); scale = cv.width / W; }
+window.addEventListener('resize', () => { resize(); layoutNotches(); });
+if (document.fonts) document.fonts.addEventListener?.('loadingdone', () => wrapCache.clear());
+
+// ---------- boot ----------
+let started = false, runIndex = [];
+const runSel = document.getElementById('runSel');
+function resetForRun() {
+  playing = false; hover = null; pinned = null; tipEl.hidden = true; tipEl.classList.remove('pinned');
+  histCount.clear(); seenRound = -1; galHits = []; galScroll = 0; hold = null; peek = null; hashStep = null; if (fdEl) closeFd(); MS = null; FS = null; lastS = null; famMax = 1; banner = null; snapCam = true; camKey = null;
+  for (const L of Object.values(LOOKS)) for (const k of ['_lay', '_cg', '_fg', '_dd', '_g', '_gn', '_ang']) if (k in L) L[k] = null;
+}
+function loadRun(key) {
+  document.getElementById('note').innerHTML = '<div class="loading">Loading the run…</div>';
+  try { localStorage.setItem('replay.run', key); } catch (e) {}
+  return fetch(`${DATA}${key}.json`, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => { resetForRun(); initRun(d); curKey = key; writeHash(); })
+    .catch(err => { document.getElementById('note').innerHTML = `<p>Couldn't load that run (${esc(String(err.message || err))}). Pick it again to retry.</p>`; });
+}
+// switching runs keeps the stage you're on (the last keyframe at or before the playhead), not back to the top
+runSel.addEventListener('change', () => {
+  let st = null; for (const k of keyframes()) if (k.t <= tau + 1e-6) st = k.n;
+  loadRun(runSel.value).then(() => { if (st != null && D) snapTo(st, true); });
+});
+fetch(`${DATA}index.json`, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(idx => {
+  runIndex = idx;
+  // runs whose arms found new families after the stop come first, most first; then the rest, by name
+  const opt = x => `<option value="${esc(x.key)}">${esc(x.label)}${x.newFams ? ` · ${x.newFams} new after the stop` : ''} · ${x.ideas.toLocaleString()} ideas</option>`;
+  const withNew = idx.filter(x => x.newFams > 0).sort((a, b) => b.newFams - a.newFams || a.label.localeCompare(b.label)), rest = idx.filter(x => !(x.newFams > 0));
+  runSel.innerHTML = (withNew.length ? `<optgroup label="New families after the stop">${withNew.map(opt).join('')}</optgroup><optgroup label="None found after the stop, or no arms">${rest.map(opt).join('')}</optgroup>` : idx.map(opt).join(''));
+  // a run named in the hash wins over the one remembered from last time
+  const h = parseHash(); let want = null; try { want = localStorage.getItem('replay.run'); } catch (e) {}
+  const key = h.run && idx.some(x => x.key === h.run) ? h.run : idx.some(x => x.key === want) ? want : (idx.find(x => x.key === '7d5e4a') || idx[0]).key;
+  runSel.value = key; return loadRun(key).then(() => { if (h.step != null || h.fam) applyHash(h); });
+}).catch(err => { document.getElementById('note').innerHTML = `<p>Couldn't load the list of runs (${esc(String(err.message || err))}). Export a run first (viz/replay-export.ts), and open this page over http (npm run replay), not as a file.</p>`; });
+function initRun(d) {
+  D = d; N = D.cards.length; R = D.rounds.length;
+  cum = [0]; tokCum = [0]; roundOf = new Int16Array(N); kOf = new Int16Array(N); roundOut = []; roundCards = [];
+  D.rounds.forEach((rd, r) => {
+    let k = 0; const rc = []; rd.calls.forEach(c => c.out.forEach(i => { roundOf[i] = r; kOf[i] = k++; rc.push(i); }));
+    roundOut.push(k); roundCards.push(rc); cum.push(cum[r] + k); tokCum.push(tokCum[r] + rd.calls.reduce((a, c) => a + c.tok, 0));
+    rd.calls.forEach(c => c.hist.forEach(i => histCount.set(i, (histCount.get(i) || 0) + 1)));
+  });
+  // verdicts, by the run's good rule (pile.ts isGood): see STRICT
+  STRICT = D.goodRule === 'strict' || !D.goodRule; NT = STRICT ? 4 : 3;
+  TESTS = ['ASKED-FOR', 'WORKS', 'NEW', STRICT ? 'QUALITY 3+' : 'QUALITY'];
+  LAMP_NAMES = ['ASKED', 'WORKS', 'NEW', 'Q 3+'];
+  VG = new Uint8Array(N); VB = new Uint8Array(N); gRank = new Int16Array(N); bRank = new Int16Array(N); gIn = new Int16Array(N); bIn = new Int16Array(N);
+  let ng = 0, nb = 0; const fails = [0, 0, 0, 0];
+  gCum = [0]; bCum = [0]; gOut = []; bOut = []; failCum = [[0, 0, 0, 0]];
+  D.rounds.forEach((rd, r) => {
+    let rg = 0, rb = 0;
+    roundCards[r].forEach(i => {
+      const v = D.cards[i].v; let bits = 0;
+      if (v) { if (v[0] === 2) bits |= 1; if (STRICT ? v[2] !== 0 : v[2] === 2) bits |= 2; if (v[3] !== 0) bits |= 4; if (STRICT && v[1] < 3) bits |= 8; } else bits = STRICT ? 15 : 7;
+      VB[i] = bits; VG[i] = bits === 0 ? 1 : 0;
+      for (let t = 0; t < 4; t++) if (bits >> t & 1) fails[t]++;
+      if (VG[i]) { gRank[i] = ng++; gIn[i] = rg++; } else { bRank[i] = nb++; bIn[i] = rb++; }
+    });
+    gOut.push(rg); bOut.push(rb); gCum.push(ng); bCum.push(nb); failCum.push(fails.slice());
+  });
+  const nP = D.products ? D.products.length : 0;
+  VC = [new Int32Array(14)]; PC = [new Int32Array(nP)]; FEAT = new Int32Array(R).fill(-1);
+  D.rounds.forEach((rd, r) => { const vc = VC[r].slice(), pc = PC[r].slice(); roundCards[r].forEach(i => tallyCard(i, vc, pc)); VC.push(vc); PC.push(pc); FEAT[r] = pickFeature(r); });
+  // sort events and families
+  evOfRound = D.rounds.map(() => -1);
+  EV = (D.sortAt || []).map((n, e) => ({ ideas: n, round: cum.indexOf(n) - 1, after: D.famsAfter ? D.famsAfter[e] : 0, before: e && D.famsAfter ? D.famsAfter[e - 1] : 0, first: e === 0 }));
+  let lng = 0;
+  EV.forEach((E, e) => { E.newFams = !E.first && E.after > E.before; const c = (D.curve || [])[e] || {}; E.families = c.families || 0; E.good = c.good || 0; if (e === 0 || E.good > EV[e - 1].good) lng = E.ideas; E.lastNewGood = lng; if (E.round >= 0) evOfRound[E.round] = e; });
+  sortAfter = evOfRound.map(e => e >= 0);
+  const nF = D.fams ? D.fams.length : 0;
+  famEv = new Int16Array(nF + 1); for (let f = 1; f <= nF; f++) famEv[f] = EV.findIndex(E => E.after >= f);
+  FE = new Int16Array(N); CE = new Int16Array(N); DIRECT = new Uint8Array(N); FR = new Int16Array(N);
+  const members = Array.from({ length: nF + 1 }, () => []);
+  for (let i = 0; i < N; i++) {
+    const fe = EV.findIndex(E => E.ideas > i); FE[i] = fe < 0 ? EV.length : fe;
+    const f = D.filed ? D.filed[i] : -1;
+    if (f > 0 && fe >= 0) { if (EV[fe].first || famEv[f] < fe) { CE[i] = fe; DIRECT[i] = 1; } else CE[i] = famEv[f]; members[f].push(i); } else CE[i] = -1;
+  }
+  members.forEach(ms => { ms.sort((a, b) => CE[a] - CE[b] || a - b).forEach((i, k) => { FR[i] = k; }); famMax = Math.max(famMax, ms.length); });
+  buildSchedules(); buildAfter(); buildPost(); buildMeasure(); buildGallery();
+  scrubEl.max = SCRUB_MAX;
+  tau = startT();
+  const real = SCH.real, hrs = (real[R - 1].end - real[0].start) / 3600;
+  const durs = D.rounds.flatMap(r => r.calls.map(c => c.e - c.s)).sort((a, b) => a - b), callMed = durs[Math.floor(durs.length / 2)];
+  const F = failCum[R];
+  document.getElementById('note').innerHTML = `
+    <p><b>What you're watching.</b> A replay of a real run: the ${esc(D.label.toLowerCase())} brief, <span class="muted">“${esc(D.brief)}”</span>. <b>Step 1, generate:</b> every round, ${D.parallel} Claude calls run side by side, each a fresh one-shot prompt with the brief, “propose ${D.perCall} designs”, and ${D.slots} titles drawn at random from all earlier ideas, under “make yours different from these”. The first round has no history.</p>
+    <p><b>Step 2, judge.</b> When all ${D.parallel} calls are done, Codex judges the round's ${D.parallel * D.perCall} cards in two calls of 16 made side by side: the two judge machines. Each call is one-shot, like the generators: it sees the brief, the ${D.products.length} real products already sold for it and its 16 cards, nothing else, and asks four things of each card. <b>Asked-for:</b> does it do what they asked (whole, part, off)? <b>Works:</b> could it be built from its parts, and would it work (yes, doubtful, no)? <b>New:</b> is it unlike every known product found (new, variant, same)? <b>Quality:</b> how well does it do its own job (1–5)? ${STRICT ? 'In this run a card was <b>good</b> only if it passed all four (works yes, quality 3 or more): the rule before 19 Nov 2026.' : 'A card is <b>good</b> if it is on brief, not impossible and not already made: not off, works not no, new. Quality only ranks the good ones.'} Bad cards aren't thrown away: they stay in the pile, and later calls are shown them like any other.</p>
+    <p><b>This run.</b> ${N.toLocaleString()} ideas in ${R} rounds, about ${hrs.toFixed(1)} hours; ${gCum[R]} good (${Math.round(gCum[R] / N * 100)}%). Of the bad ones, ${F[1]} failed “works”, ${F[2]} failed “new”${STRICT ? ` and ${F[3]} failed quality` : ''}; ${F[0]} were off the brief (a card can fail several). A Claude call took about ${Math.round(callMed)} s; judging a round took about ${Math.round(JMED / 60)} minutes. After every ~96 ideas the ideas were also sorted into families, the next step.</p>
+    <p><b>Step 3, sort into families</b>. Once there are ${D.settings ? D.settings.firstSort : 100} ideas, Codex reads them all and writes one rule for what makes two designs different families, with a same-family and a different-family example, and lists the first families. The rule then never changes. Every ${D.settings ? D.settings.sortEvery : 96} new ideas, Codex files them into the existing families, ${D.settings ? D.settings.fileChunk : 30} per call; an idea that fits none goes to “none of these”. When that bin reaches ${D.settings ? D.settings.noneLimit : 20}, Codex makes new families from it and files it again. Families are never merged or split. A family is <b>good</b> if it holds at least one good idea. The pile stops after ${D.settings ? D.settings.patience : 200} ideas with no new good family: here, “${esc(D.stopped || '')}”, with ${EV.length ? EV[EV.length - 1].families : 0} families, ${EV.length ? EV[EV.length - 1].good : 0} good.</p>
+    ${D.rule ? `<p class="muted"><b>This run's rule:</b> “${esc(D.rule.rule)}” Same family: “${esc(D.rule.same.a)}” and “${esc(D.rule.same.b)}” (${esc(D.rule.same.why)}) Different: “${esc(D.rule.different.a)}” and “${esc(D.rule.different.b)}” (${esc(D.rule.different.why)}) Hover a family box for its definition.</p>` : ''}
+    ${D.measure ? `<p><b>Step 4, the grid</b>. After the pile stops (and a final check sort that only reports), Codex measures every idea again, on two axes fixed before any ideas existed: <i>${esc(D.measure.axes[0].n.toLowerCase())}</i> and <i>${esc(D.measure.axes[1].n.toLowerCase())}</i>. It reads the ideas in batches of 60 and lists the values each axis takes, merges the lists with no cap, then files every idea and the ${D.measure.products.length} real products (30 per call). Here that gave ${D.measure.how.length} × ${D.measure.what.length} values. That is too fine to see gaps, so each axis is compressed into a ladder of broader levels (${[D.measure.how.length, ...D.measure.ladder[0]].join(', ')} across; ${[D.measure.what.length, ...D.measure.ladder[1]].join(', ')} down) and the run carries on with ${D.measure.level.replace('x', ' × ')}. The pile's families aren't used here: the grid is a separate measure.</p>` : ''}
+    ${D.after && D.after.dr ? `<p><b>Step 5, after the stop</b>. The pile stops once ${D.after.patience} ideas in a row add no new good family (the families chart). The arms start once ${D.after.patience} ideas in a row put no good idea in a new cell of the grid: here at idea ${D.after.dr.ideas.toLocaleString()}${D.after.dr.ideas > D.after.pileEnd ? `, after ${(D.after.dr.ideas - D.after.pileEnd).toLocaleString()} more ideas of plain piling (shown before the arms)` : ''}. From there, ${AF && AF.arms.length === 4 ? 'four' : 'three'} arms spend the same ${Math.round(D.after.budget / 1000)}K Claude tokens each: <b>More of the same</b>, the pile continued, as the baseline; <b>Fill the gaps</b>, where Claude aims each design at an empty cell; <b>Novelty cells</b>, the pile's own prompt shown the covered cells instead of 24 random titles${D.after.fam ? '; and <b>Novelty families</b>, the pile\'s prompt shown the families found so far' : ''}. Codex judges all the arms' ideas together, shuffled${D.after.rejudged ? '' : ' (for this run, only fill the gaps and the pile were judged together)'}. A <b>new good cell</b> is a cell with a good idea that had none when the arms started. The arms ran one after another; they are shown side by side.</p>` : ''}
+    ${D.refiled ? `<p><b>This run was re-judged and re-filed partway through</b> (the 14 Nov change to the judge), so its first family sort comes late, at ${EV[0] ? EV[0].ideas : '?'} ideas.</p>` : ''}
+    ${D.guessedCalls ? `<p class="muted">${D.guessedCalls} generate call${D.guessedCalls > 1 ? 's are' : ' is'} missing from this run's call log; ${D.guessedCalls > 1 ? 'their' : 'its'} timing and history are guessed.</p>` : ''}
+    <p class="muted">The run kept each idea's final family and the family count after each filing (${D.famsFrom === 'log' ? 'from its log' : 'dated by each family’s earliest member'}), not every filing call, so the order is rebuilt: an idea that sat in “none” and was later filed into an older family shows as filed straight away. Codex's calls weren't logged with their times, so the judge's timing is estimated from the gaps between rounds. Codex returns a call's 16 verdicts at once; the stamps land one by one only so you can follow them. Cards are named in order, A–Z, AA–ZZ, then AAA (the last is ${nameOf(N - 1)}). Hover a card for its text and verdict; click to pin it. One timeline: the notches under the slider mark where each step starts (keys 0–5 jump there), and playback pauses briefly at each. Click a small panel to peek at it; Play, a drag or Esc goes back. Space plays and pauses; the arrow keys step a round in the pile, then step to step.</p>`;
+  syncSpeed(); syncPlay(); resize(); layoutNotches();
+  if (!started) { started = true; requestAnimationFrame(t => { last = t; tick(t); }); }
+}
+})();
+</script>
+</body>
+</html>

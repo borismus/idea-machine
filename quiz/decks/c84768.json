@@ -1,0 +1,1389 @@
+{
+ "key": "c84768",
+ "version": 1,
+ "seed": "c84768:v1",
+ "label": "Portable drum kit",
+ "brief": "A portable electric drum kit to play outdoors: two drum pads, two cymbals and two pedals, battery powered, with a speaker built in.",
+ "stop": 588,
+ "pileIdeas": 1053,
+ "bands": [
+  "early",
+  "middle",
+  "late",
+  "after"
+ ],
+ "curve": [
+  [
+   0,
+   0
+  ],
+  [
+   2,
+   1
+  ],
+  [
+   3,
+   2
+  ],
+  [
+   6,
+   3
+  ],
+  [
+   7,
+   4
+  ],
+  [
+   10,
+   5
+  ],
+  [
+   33,
+   6
+  ],
+  [
+   49,
+   7
+  ],
+  [
+   50,
+   8
+  ],
+  [
+   53,
+   9
+  ],
+  [
+   57,
+   10
+  ],
+  [
+   67,
+   11
+  ],
+  [
+   80,
+   12
+  ],
+  [
+   83,
+   13
+  ],
+  [
+   86,
+   14
+  ],
+  [
+   95,
+   15
+  ],
+  [
+   158,
+   16
+  ],
+  [
+   211,
+   17
+  ],
+  [
+   255,
+   18
+  ],
+  [
+   258,
+   19
+  ],
+  [
+   292,
+   20
+  ],
+  [
+   381,
+   21
+  ],
+  [
+   588,
+   21
+  ]
+ ],
+ "newAfter": 10,
+ "families": [
+  {
+   "f": 22,
+   "name": "Shared Fixed Air Zones",
+   "band": "after",
+   "familyAt": null,
+   "isNew": true,
+   "arms": [
+    "g"
+   ],
+   "src": {
+    "b": 0,
+    "p": 0,
+    "g": 3,
+    "m": 0,
+    "f": 0
+   },
+   "nGood": 3,
+   "as": 22
+  },
+  {
+   "f": 23,
+   "name": "Independent Fixed Air Zones",
+   "band": "after",
+   "familyAt": null,
+   "isNew": true,
+   "arms": [
+    "g"
+   ],
+   "src": {
+    "b": 0,
+    "p": 0,
+    "g": 3,
+    "m": 0,
+    "f": 0
+   },
+   "nGood": 3,
+   "as": 22
+  },
+  {
+   "f": 30,
+   "name": "Hinged Strike Paddles",
+   "band": "after",
+   "familyAt": null,
+   "isNew": true,
+   "arms": [
+    "m"
+   ],
+   "src": {
+    "b": 0,
+    "p": 0,
+    "g": 0,
+    "m": 3,
+    "f": 0
+   },
+   "nGood": 3,
+   "as": 30
+  },
+  {
+   "f": 25,
+   "name": "Proximity Decks",
+   "band": "after",
+   "familyAt": null,
+   "isNew": true,
+   "arms": [
+    "g",
+    "m"
+   ],
+   "src": {
+    "b": 0,
+    "p": 0,
+    "g": 1,
+    "m": 1,
+    "f": 0
+   },
+   "nGood": 2,
+   "as": 25
+  },
+  {
+   "f": 26,
+   "name": "Individual Proximity Targets",
+   "band": "after",
+   "familyAt": null,
+   "isNew": true,
+   "arms": [
+    "m"
+   ],
+   "src": {
+    "b": 0,
+    "p": 0,
+    "g": 0,
+    "m": 2,
+    "f": 0
+   },
+   "nGood": 2,
+   "as": 25
+  },
+  {
+   "f": 27,
+   "name": "Hand-Drum Assemblies",
+   "band": "after",
+   "familyAt": null,
+   "isNew": true,
+   "arms": [
+    "p",
+    "g"
+   ],
+   "src": {
+    "b": 0,
+    "p": 1,
+    "g": 1,
+    "m": 0,
+    "f": 0
+   },
+   "nGood": 2,
+   "as": 27
+  },
+  {
+   "f": 17,
+   "name": "Retractable Belt Pads",
+   "band": "after",
+   "familyAt": null,
+   "isNew": true,
+   "arms": [
+    "f"
+   ],
+   "src": {
+    "b": 0,
+    "p": 0,
+    "g": 0,
+    "m": 0,
+    "f": 1
+   },
+   "nGood": 1,
+   "as": 17
+  },
+  {
+   "f": 21,
+   "name": "Individual Floating Pads",
+   "band": "after",
+   "familyAt": null,
+   "isNew": true,
+   "arms": [
+    "f"
+   ],
+   "src": {
+    "b": 0,
+    "p": 0,
+    "g": 0,
+    "m": 0,
+    "f": 1
+   },
+   "nGood": 1,
+   "as": 21
+  },
+  {
+   "f": 29,
+   "name": "Struck Strings",
+   "band": "after",
+   "familyAt": null,
+   "isNew": true,
+   "arms": [
+    "m"
+   ],
+   "src": {
+    "b": 0,
+    "p": 0,
+    "g": 0,
+    "m": 1,
+    "f": 0
+   },
+   "nGood": 1,
+   "as": 29
+  },
+  {
+   "f": 33,
+   "name": "Hanging Cymbals with Separate Drums",
+   "band": "after",
+   "familyAt": null,
+   "isNew": true,
+   "arms": [
+    "m"
+   ],
+   "src": {
+    "b": 0,
+    "p": 0,
+    "g": 0,
+    "m": 1,
+    "f": 0
+   },
+   "nGood": 1,
+   "as": 33
+  },
+  {
+   "f": 7,
+   "name": "Shared Strike Decks",
+   "band": "early",
+   "familyAt": 7,
+   "isNew": false,
+   "arms": [],
+   "src": {
+    "b": 10,
+    "p": 4,
+    "g": 3,
+    "m": 19,
+    "f": 2
+   },
+   "nGood": 38,
+   "as": 7
+  },
+  {
+   "f": 16,
+   "name": "Body-Worn Pads",
+   "band": "early",
+   "familyAt": 3,
+   "isNew": false,
+   "arms": [],
+   "src": {
+    "b": 20,
+    "p": 8,
+    "g": 5,
+    "m": 2,
+    "f": 0
+   },
+   "nGood": 35,
+   "as": 16
+  },
+  {
+   "f": 5,
+   "name": "Loose Pads",
+   "band": "early",
+   "familyAt": 6,
+   "isNew": false,
+   "arms": [],
+   "src": {
+    "b": 22,
+    "p": 5,
+    "g": 0,
+    "m": 7,
+    "f": 0
+   },
+   "nGood": 34,
+   "as": 5
+  },
+  {
+   "f": 9,
+   "name": "Freestanding Pad Racks",
+   "band": "middle",
+   "familyAt": 67,
+   "isNew": false,
+   "arms": [],
+   "src": {
+    "b": 14,
+    "p": 7,
+    "g": 6,
+    "m": 2,
+    "f": 1
+   },
+   "nGood": 30,
+   "as": 9
+  },
+  {
+   "f": 11,
+   "name": "Seat-Mounted Pads",
+   "band": "early",
+   "familyAt": 2,
+   "isNew": false,
+   "arms": [],
+   "src": {
+    "b": 18,
+    "p": 4,
+    "g": 4,
+    "m": 1,
+    "f": 0
+   },
+   "nGood": 27,
+   "as": 11
+  },
+  {
+   "f": 12,
+   "name": "Vehicle and Wheeled-Chassis Mounts",
+   "band": "middle",
+   "familyAt": 53,
+   "isNew": false,
+   "arms": [],
+   "src": {
+    "b": 6,
+    "p": 3,
+    "g": 7,
+    "m": 2,
+    "f": 2
+   },
+   "nGood": 20,
+   "as": 12
+  },
+  {
+   "f": 14,
+   "name": "Hanging Pads",
+   "band": "late",
+   "familyAt": 95,
+   "isNew": false,
+   "arms": [],
+   "src": {
+    "b": 8,
+    "p": 3,
+    "g": 1,
+    "m": 8,
+    "f": 0
+   },
+   "nGood": 20,
+   "as": 14
+  },
+  {
+   "f": 10,
+   "name": "Site-Mounted Pads",
+   "band": "middle",
+   "familyAt": 50,
+   "isNew": false,
+   "arms": [],
+   "src": {
+    "b": 8,
+    "p": 6,
+    "g": 1,
+    "m": 0,
+    "f": 2
+   },
+   "nGood": 17,
+   "as": 10
+  },
+  {
+   "f": 13,
+   "name": "Playable Housings",
+   "band": "early",
+   "familyAt": 10,
+   "isNew": false,
+   "arms": [],
+   "src": {
+    "b": 9,
+    "p": 2,
+    "g": 4,
+    "m": 1,
+    "f": 0
+   },
+   "nGood": 16,
+   "as": 13
+  },
+  {
+   "f": 6,
+   "name": "Individual Pad Stands",
+   "band": "early",
+   "familyAt": 49,
+   "isNew": false,
+   "arms": [],
+   "src": {
+    "b": 6,
+    "p": 6,
+    "g": 1,
+    "m": 2,
+    "f": 0
+   },
+   "nGood": 15,
+   "as": 6
+  },
+  {
+   "f": 1,
+   "name": "Found-Surface Triggers",
+   "band": "middle",
+   "familyAt": 57,
+   "isNew": false,
+   "arms": [],
+   "src": {
+    "b": 2,
+    "p": 2,
+    "g": 0,
+    "m": 7,
+    "f": 0
+   },
+   "nGood": 11,
+   "as": 1
+  },
+  {
+   "f": 8,
+   "name": "Interlocking Pad Modules",
+   "band": "middle",
+   "familyAt": 83,
+   "isNew": false,
+   "arms": [],
+   "src": {
+    "b": 6,
+    "p": 1,
+    "g": 0,
+    "m": 3,
+    "f": 0
+   },
+   "nGood": 10,
+   "as": 8
+  },
+  {
+   "f": 3,
+   "name": "Glove Triggers",
+   "band": "middle",
+   "familyAt": 80,
+   "isNew": false,
+   "arms": [],
+   "src": {
+    "b": 5,
+    "p": 1,
+    "g": 0,
+    "m": 0,
+    "f": 0
+   },
+   "nGood": 6,
+   "as": 3
+  },
+  {
+   "f": 19,
+   "name": "Handheld Clappers",
+   "band": "late",
+   "familyAt": 211,
+   "isNew": false,
+   "arms": [],
+   "src": {
+    "b": 3,
+    "p": 2,
+    "g": 0,
+    "m": 0,
+    "f": 0
+   },
+   "nGood": 5,
+   "as": 19
+  },
+  {
+   "f": 28,
+   "name": "Struck Bars and Tines",
+   "band": "late",
+   "familyAt": 381,
+   "isNew": false,
+   "arms": [],
+   "src": {
+    "b": 1,
+    "p": 0,
+    "g": 2,
+    "m": 2,
+    "f": 0
+   },
+   "nGood": 5,
+   "as": 28
+  },
+  {
+   "f": 31,
+   "name": "Spring-Return Plungers",
+   "band": "late",
+   "familyAt": 258,
+   "isNew": false,
+   "arms": [],
+   "src": {
+    "b": 1,
+    "p": 0,
+    "g": 2,
+    "m": 0,
+    "f": 0
+   },
+   "nGood": 3,
+   "as": 31
+  },
+  {
+   "f": 15,
+   "name": "Tensioned Spans",
+   "band": "late",
+   "familyAt": 255,
+   "isNew": false,
+   "arms": [],
+   "src": {
+    "b": 1,
+    "p": 0,
+    "g": 1,
+    "m": 0,
+    "f": 0
+   },
+   "nGood": 2,
+   "as": 15
+  },
+  {
+   "f": 18,
+   "name": "Handheld Strike Decks",
+   "band": "late",
+   "familyAt": 158,
+   "isNew": false,
+   "arms": [],
+   "src": {
+    "b": 1,
+    "p": 1,
+    "g": 0,
+    "m": 0,
+    "f": 0
+   },
+   "nGood": 2,
+   "as": 18
+  },
+  {
+   "f": 32,
+   "name": "Rotating Pad Rings",
+   "band": "late",
+   "familyAt": 292,
+   "isNew": false,
+   "arms": [],
+   "src": {
+    "b": 2,
+    "p": 0,
+    "g": 0,
+    "m": 0,
+    "f": 0
+   },
+   "nGood": 2,
+   "as": 32
+  },
+  {
+   "f": 4,
+   "name": "Surface-Tapping Motion Sticks",
+   "band": "early",
+   "familyAt": 33,
+   "isNew": false,
+   "arms": [],
+   "src": {
+    "b": 1,
+    "p": 0,
+    "g": 0,
+    "m": 0,
+    "f": 0
+   },
+   "nGood": 1,
+   "as": 4
+  },
+  {
+   "f": 34,
+   "name": "Handheld Cymbals with Floor Drums",
+   "band": "middle",
+   "familyAt": 86,
+   "isNew": false,
+   "arms": [],
+   "src": {
+    "b": 1,
+    "p": 0,
+    "g": 0,
+    "m": 0,
+    "f": 0
+   },
+   "nGood": 1,
+   "as": 34
+  }
+ ],
+ "cards": [
+  {
+   "id": "G.4.10.1",
+   "f": 22,
+   "title": "Hand-Truck Air Drum Kit",
+   "text": "A folding hand truck you tow to the park. Four sensor arms clip out for two drums and two cymbals; you swing sticks through the air above them. Two foot pedals, and a speaker box strapped on.",
+   "pic": "c84768/G.4.10.1.jpg",
+   "ideaAt": null,
+   "source": "g",
+   "quality": 3,
+   "judged": "arms"
+  },
+  {
+   "id": "G.4.10.2",
+   "f": 22,
+   "title": "Kid-Wagon Gesture Drum",
+   "text": "A pull wagon with four fold-up posts you strike in the air beside it, plus two foot pedals on cords. Each post gives three sounds by swing direction, played through the wagon's built-in speaker.",
+   "pic": "c84768/G.4.10.2.jpg",
+   "ideaAt": null,
+   "source": "g",
+   "quality": 2,
+   "judged": "arms"
+  },
+  {
+   "id": "G.4.4.4",
+   "f": 22,
+   "title": "Rail-Mounted Light-Curtain Drum Kit",
+   "text": "A folding rail clips onto a table edge, bike rack or fence. Swing sticks through four invisible beam zones to play any loaded sound, with two pedals at the end. Speaker, battery, USB-C, aux and DI outputs are built in.",
+   "pic": "c84768/G.4.4.4.jpg",
+   "ideaAt": null,
+   "source": "g",
+   "quality": 4,
+   "judged": "arms"
+  },
+  {
+   "id": "G.4.4.1",
+   "f": 23,
+   "title": "Tree-Strap Four-Hoop Air Kit",
+   "text": "Four printed hoops, two drum-sized and two cymbal-sized, strap to a tree, post or pole at any height. Swing sticks through them with nothing to hit. Two foot pedals and a hanging speaker box complete the battery-powered kit.",
+   "pic": "c84768/G.4.4.1.jpg",
+   "ideaAt": null,
+   "source": "g",
+   "quality": 2,
+   "judged": "arms"
+  },
+  {
+   "id": "G.5.5.4",
+   "f": 23,
+   "title": "Time-of-Flight Zone Pads Drum Kit",
+   "text": "Four flat pads on small legs light up with a glowing ring when hit. Play with sticks or bare hands hovering above, and the pad sounds in the air. Two floor pedals plug in, and a clip-on speaker box hangs from a belt or bag.",
+   "pic": "c84768/G.5.5.4.jpg",
+   "ideaAt": null,
+   "source": "g",
+   "quality": 2,
+   "judged": "arms"
+  },
+  {
+   "id": "G.5.5.1",
+   "f": 23,
+   "title": "Beam-Break Drum Posts",
+   "text": "Four slim tripod-footed posts with ring-shaped pads, plus two foot pedals, plug into a small battery-and-speaker box. Swing a stick through the ring and the sound plays, any loaded sample per pad, with line and DI outputs.",
+   "pic": "c84768/G.5.5.1.jpg",
+   "ideaAt": null,
+   "source": "g",
+   "quality": 2,
+   "judged": "arms"
+  },
+  {
+   "id": "M.13.7",
+   "f": 30,
+   "title": "Hinged Paddle Spine Drum Kit",
+   "text": "A rigid spine you hold or rest on a lap or stand, with four swinging paddle arms like book flaps. Hit a paddle and it swings down and springs back. Longer cymbal paddles can be grabbed to choke.",
+   "pic": "c84768/M.13.7.jpg",
+   "ideaAt": null,
+   "source": "m",
+   "quality": 4,
+   "judged": "arms"
+  },
+  {
+   "id": "M.3.7",
+   "f": 30,
+   "title": "Flap Hinge Kit: Folding Hinged-Paddle Drum Set",
+   "text": "Four hinged paddles sit on a folding rail, like small trapdoors. Hit each from above and it swings down and springs back. Two larger foot paddles work the same underfoot. The rail folds flat to carry.",
+   "pic": "c84768/M.3.7.jpg",
+   "ideaAt": null,
+   "source": "m",
+   "quality": 4,
+   "judged": "arms"
+  },
+  {
+   "id": "M.2.3",
+   "f": 30,
+   "title": "Clamshell Paddle Board Drum Kit",
+   "text": "A flat case that opens like a book, with four hinged paddles to hit with sticks or palms and two foot paddles that fold out. Closed, it's a handled briefcase with the speaker in the spine.",
+   "pic": "c84768/M.2.3.jpg",
+   "ideaAt": null,
+   "source": "m",
+   "quality": 4,
+   "judged": "arms"
+  },
+  {
+   "id": "G.5.3.3",
+   "f": 25,
+   "title": "Hand Tote Drum",
+   "text": "A storage tote that becomes a four-pad drum kit when its lid is turned face up. Play two drums and two cymbals with hands or sticks, no hard hit needed, plus two pedals, with built-in speaker and battery.",
+   "pic": "c84768/G.5.3.3.jpg",
+   "ideaAt": null,
+   "source": "g",
+   "quality": 3,
+   "judged": "arms"
+  },
+  {
+   "id": "M.13.2",
+   "f": 25,
+   "title": "Magnet-Tip Sticks with Folding Hall Sensor Pads",
+   "text": "Drumsticks with magnets in their tips play over thin, light pads that fold flat like a book. Sound triggers as the stick nears the surface, and pedals work too. Samples load by USB; it has a speaker, line out, and USB-C battery.",
+   "pic": "c84768/M.13.2.jpg",
+   "ideaAt": null,
+   "source": "m",
+   "quality": 3,
+   "judged": "arms"
+  },
+  {
+   "id": "M.2.1",
+   "f": 26,
+   "title": "Magnet-Stick Coil Drum Kit",
+   "text": "Four flat pads and two foot pedals, played with magnet-tipped sticks that sense the stroke as it approaches, so playing feels light and quiet. A clip-on speaker box plays any sound file you assign to each pad.",
+   "pic": "c84768/M.2.1.jpg",
+   "ideaAt": null,
+   "source": "m",
+   "quality": 3,
+   "judged": "arms"
+  },
+  {
+   "id": "M.3.8",
+   "f": 26,
+   "title": "Coil-Pickup Stick Pads",
+   "text": "Four thin foam pads (two wider for cymbals) and two foot beaters, played with magnet-tipped sticks. Pads lay on a lap or the ground and make no clicks. A battery box plays samples, with line and DI outs.",
+   "pic": "c84768/M.3.8.jpg",
+   "ideaAt": null,
+   "source": "m",
+   "quality": 3,
+   "judged": "arms"
+  },
+  {
+   "id": "78.1",
+   "f": 27,
+   "title": "Bongo Brain Upgrade",
+   "text": "Your own bongos become two of four pads, with a clip-on box holding the brain and speaker. Two cymbal pads clamp beside them and two foot pedals plug in. Each head can trigger any loaded sound.",
+   "pic": "c84768/78.1.jpg",
+   "ideaAt": 622,
+   "source": "p",
+   "quality": 4,
+   "judged": "arms"
+  },
+  {
+   "id": "G.9.3.3",
+   "f": 27,
+   "title": "Hand-Drum Pair with Cymbal Plates",
+   "text": "Two small skin-headed frame drums sit side by side on a folding tray, with two metal cymbal plates on arms above. Play with hands or sticks, hearing real skin plus loaded samples. Two pedals plug in.",
+   "pic": "c84768/G.9.3.3.jpg",
+   "ideaAt": null,
+   "source": "g",
+   "quality": 4,
+   "judged": "arms"
+  },
+  {
+   "id": "F.2.8",
+   "f": 17,
+   "title": "Reel Belt Pads",
+   "text": "A wearable belt with four spring-reel pads at the hips. Pull a pad out on its cord, strike it on a thigh, knee or any surface, and it zips back. Two foot pedals stay on the ground.",
+   "pic": "c84768/F.2.8.jpg",
+   "ideaAt": null,
+   "source": "f",
+   "quality": 2,
+   "judged": "arms"
+  },
+  {
+   "id": "F.0.3",
+   "f": 21,
+   "title": "Floating Buoy Pads for Water's Edge",
+   "text": "Four sealed round buoys float on the water within stick reach of a shore or dock, each tethered by cable to a small dry box holding speaker and battery. Hits feel springy as they bob; two pedals sit on the dock.",
+   "pic": "c84768/F.0.3.jpg",
+   "ideaAt": null,
+   "source": "f",
+   "quality": 2,
+   "judged": "arms"
+  },
+  {
+   "id": "M.4.5",
+   "f": 29,
+   "title": "Steel-String Strike Board",
+   "text": "A dulcimer-like board you carry by its own handle. Hit four tight steel strings with sticks and play two short strings with foot levers. Foam keeps strings from ringing, and each plays only the sounds you load.",
+   "pic": "c84768/M.4.5.jpg",
+   "ideaAt": null,
+   "source": "m",
+   "quality": 3,
+   "judged": "arms"
+  },
+  {
+   "id": "M.11.3",
+   "f": 33,
+   "title": "Swinging Disc Cymbals on a Carry Handle",
+   "text": "Two flat disc cymbals hang from a T-shaped carry handle that also plants in the ground as a tripod. Two drum pads and two pedals plug into the box at the top. Tap or swat the discs and they swing back.",
+   "pic": "c84768/M.11.3.jpg",
+   "ideaAt": null,
+   "source": "m",
+   "quality": 3,
+   "judged": "arms"
+  },
+  {
+   "id": "45.5",
+   "f": 7,
+   "title": "Folding Camp Table Drum Kit",
+   "text": "A small folding table with four loadable-sound pads, two pedals underneath and a speaker in one leg. Sit and play by hand; fold into a plank with a handle.",
+   "pic": "c84768/45.5.jpg",
+   "ideaAt": 363,
+   "source": "b",
+   "quality": 3,
+   "judged": "pile"
+  },
+  {
+   "id": "30.5",
+   "f": 7,
+   "title": "Backpack Drum Kit",
+   "text": "A backpack whose back panel holds the speaker and electronics. Drop the pack, unfold the front flap into a flat mat with four pads, take the pedals from the main pocket, and play.",
+   "pic": "c84768/30.5.jpg",
+   "ideaAt": 244,
+   "source": "b",
+   "quality": 4,
+   "judged": "pile"
+  },
+  {
+   "id": "31.1",
+   "f": 7,
+   "title": "Picnic Blanket Roll Mat Drum Kit",
+   "text": "A padded fabric mat that unrolls on grass or sand, with two drum pads and two cymbal pads along the far edge and two foot pedals near you. Sit cross-legged in the middle; rolled up, it carries on a shoulder strap.",
+   "pic": "c84768/31.1.jpg",
+   "ideaAt": 248,
+   "source": "b",
+   "quality": 3,
+   "judged": "pile"
+  },
+  {
+   "id": "70.4",
+   "f": 16,
+   "title": "Thigh Strap Drum Kit",
+   "text": "Sit anywhere and strap four pads to your legs: drums on the inner thighs, cymbals at the outer knees, with two foot pedals. A belt-hung speaker box plays your loaded samples, like drumming on your lap.",
+   "pic": "c84768/70.4.jpg",
+   "ideaAt": 561,
+   "source": "b",
+   "quality": 4,
+   "judged": "pile"
+  },
+  {
+   "id": "10.1",
+   "f": 16,
+   "title": "Thigh-Strap Kit",
+   "text": "Sit anywhere with a padded strap on each thigh. Each carries a drum pad on top and a cymbal pad by the knee. Foot switches clip to your shoes, and a belt-hung speaker box plays your chosen sounds.",
+   "pic": "c84768/10.1.jpg",
+   "ideaAt": 81,
+   "source": "b",
+   "quality": 3,
+   "judged": "pile"
+  },
+  {
+   "id": "1.8",
+   "f": 16,
+   "title": "Lap-and-Floor Kit",
+   "text": "A sit-anywhere drum kit: two thigh-strapped drum pads, each with a small cymbal pad beside the knee, and a floor board between your feet holding the speaker, battery and two pedals. Sounds load by microSD, USB-C, or phone.",
+   "pic": "c84768/1.8.jpg",
+   "ideaAt": 16,
+   "source": "b",
+   "quality": 3,
+   "judged": "pile"
+  },
+  {
+   "id": "15.1",
+   "f": 5,
+   "title": "Magnet-Reading Smart Sticks",
+   "text": "Drop four flat discs on rocks or grass and strike them with two sticks; heel-tapped shoe clips add kick and hi-hat. A small battery speaker box plays your loaded sounds.",
+   "pic": "c84768/15.1.jpg",
+   "ideaAt": 121,
+   "source": "b",
+   "quality": 2,
+   "judged": "pile"
+  },
+  {
+   "id": "35.3",
+   "f": 5,
+   "title": "Nesting Bowl Stack Portable Drum Kit",
+   "text": "Bowl-shaped pads stack like mixing bowls onto a speaker base, making one tall cylinder. Unstack them, set them in a half circle on the ground, tilted toward you, and play with sticks, with flat pedals at your feet.",
+   "pic": "c84768/35.3.jpg",
+   "ideaAt": 282,
+   "source": "b",
+   "quality": 4,
+   "judged": "pile"
+  },
+  {
+   "id": "10.2",
+   "f": 5,
+   "title": "Nesting Bowl Stack Drum Kit",
+   "text": "Four round bowls of different sizes nest into one salad-bowl-sized stack for carrying. Pull them apart and set them upside down on the ground or your knees as two drums and two cymbals, with two foot switches.",
+   "pic": "c84768/10.2.jpg",
+   "ideaAt": 82,
+   "source": "b",
+   "quality": 4,
+   "judged": "pile"
+  },
+  {
+   "id": "46.5",
+   "f": 9,
+   "title": "Umbrella Mast Drum Kit",
+   "text": "A single pole with four pad-tipped arms that fan open like umbrella ribs when you slide up a collar, and fold flat against the pole when pushed down. A base holds speaker, battery and electronics.",
+   "pic": "c84768/46.5.jpg",
+   "ideaAt": 371,
+   "source": "b",
+   "quality": 4,
+   "judged": "pile"
+  },
+  {
+   "id": "44.1",
+   "f": 9,
+   "title": "Backpack Drum Case",
+   "text": "A hard-shell printed backpack you wear while walking. Open it at the playing spot: four pad plates fold out on hinged arms and two pedals unclip. Speaker, battery and electronics stay inside the shell.",
+   "pic": "c84768/44.1.jpg",
+   "ideaAt": 351,
+   "source": "b",
+   "quality": 4,
+   "judged": "pile"
+  },
+  {
+   "id": "69.1",
+   "f": 9,
+   "title": "Unfolding Backpack Drum Kit",
+   "text": "A backpack you walk with, then stand upright and flip out two side wings, each holding a drum pad and a cymbal pad. Two foot plates pull out on cables. Battery powered, with built-in speaker and line outputs.",
+   "pic": "c84768/69.1.jpg",
+   "ideaAt": 550,
+   "source": "b",
+   "quality": 3,
+   "judged": "pile"
+  },
+  {
+   "id": "45.7",
+   "f": 11,
+   "title": "Three-Leg Stool Drum Kit",
+   "text": "A folding camp stool carries four rubber-skinned pads on clip-on arms, two in front of the knees and two at the sides, plus two floor pedals. Sit down and play; it folds and carries with the stool.",
+   "pic": "c84768/45.7.jpg",
+   "ideaAt": 365,
+   "source": "b",
+   "quality": 4,
+   "judged": "pile"
+  },
+  {
+   "id": "11.5",
+   "f": 11,
+   "title": "Camp Chair Clip-On Drum Kit",
+   "text": "Clamps and arms turn a folding camp chair into a drum seat with four pads and two pedals. A speaker pod hangs on the chair back, and everything packs into the chair's carry bag.",
+   "pic": "c84768/11.5.jpg",
+   "ideaAt": 93,
+   "source": "b",
+   "quality": 4,
+   "judged": "pile"
+  },
+  {
+   "id": "60.1",
+   "f": 11,
+   "title": "Bucket Hub Spider Drum Kit",
+   "text": "A 5-gallon bucket doubles as seat and brain, with four fold-out arms holding pads and two pedals at your feet. Everything packs inside the bucket for carrying. It has a built-in speaker, USB-C charging and a line-out.",
+   "pic": "c84768/60.1.jpg",
+   "ideaAt": 478,
+   "source": "b",
+   "quality": 4,
+   "judged": "pile"
+  },
+  {
+   "id": "7.4",
+   "f": 12,
+   "title": "Handlebar and Frame Bike Kit",
+   "text": "Ride to the spot, lean the bike on its kickstand, and play. Four piezo pads clamp to the handlebars and frame, a frame bag holds the speaker, and two pedals sit on the ground or the bike's pedals.",
+   "pic": "c84768/7.4.jpg",
+   "ideaAt": 60,
+   "source": "b",
+   "quality": 2,
+   "judged": "pile"
+  },
+  {
+   "id": "19.3",
+   "f": 12,
+   "title": "Pull-Wagon Drum Kit",
+   "text": "A folding pull wagon you tow to the park. Unfold the sides into two pad decks, each with a drum pad and a cymbal pad. Speaker and battery sit in the bed, pedals lift out the front.",
+   "pic": "c84768/19.3.jpg",
+   "ideaAt": 155,
+   "source": "b",
+   "quality": 3,
+   "judged": "pile"
+  },
+  {
+   "id": "6.6",
+   "f": 12,
+   "title": "Parked-Bike Kit",
+   "text": "Park the bike on its kickstand and clamp four pads to the handlebar, top tube and rear rack. A frame bag holds the speaker and battery, and two foot pedals strap to the ground. Everything stays on the bike afterward.",
+   "pic": "c84768/6.6.jpg",
+   "ideaAt": 54,
+   "source": "b",
+   "quality": 2,
+   "judged": "pile"
+  },
+  {
+   "id": "70.5",
+   "f": 14,
+   "title": "Branch-Hung Pad Mobile",
+   "text": "Four round drum pads dangle from one ring hooked over a tree branch, tent pole or tripod, hanging at hand height for playing with sticks. A speaker box and two pedals sit on the ground.",
+   "pic": "c84768/70.5.jpg",
+   "ideaAt": 562,
+   "source": "b",
+   "quality": 2,
+   "judged": "pile"
+  },
+  {
+   "id": "45.3",
+   "f": 14,
+   "title": "Tent-Pole Arch Drum Kit",
+   "text": "A folding tent-pole arch you sit under or behind, with four pads hanging close to your hands and two pedals. A battery-powered box plays your own sample files and has a built-in speaker.",
+   "pic": "c84768/45.3.jpg",
+   "ideaAt": 361,
+   "source": "b",
+   "quality": 2,
+   "judged": "pile"
+  },
+  {
+   "id": "61.8",
+   "f": 14,
+   "title": "Rope Ladder Hang Kit",
+   "text": "A webbing strap carries four pads like a ladder. Hook it over a branch, fence rail or tent frame, steady it with a cord to a ground stake. Pedals and a speaker box sit below. Packs smaller than a lunchbox.",
+   "pic": "c84768/61.8.jpg",
+   "ideaAt": 493,
+   "source": "b",
+   "quality": 2,
+   "judged": "pile"
+  },
+  {
+   "id": "67.5",
+   "f": 10,
+   "title": "Tree Wrap Strip",
+   "text": "A hinged chain of four pads straps around a tree or post at chest height. Clip on the battery speaker box, set two pedals on the ground, and play.",
+   "pic": "c84768/67.5.jpg",
+   "ideaAt": 538,
+   "source": "b",
+   "quality": 3,
+   "judged": "pile"
+  },
+  {
+   "id": "67.3",
+   "f": 10,
+   "title": "Picnic Table Clamp Kit",
+   "text": "Four screw clamps grip a picnic table or bench edge, each holding an arm with a pad, so the table becomes your drum stand. A clamped control box holds the speaker; two pedals rest on the ground.",
+   "pic": "c84768/67.3.jpg",
+   "ideaAt": 536,
+   "source": "b",
+   "quality": 4,
+   "judged": "pile"
+  },
+  {
+   "id": "11.2",
+   "f": 10,
+   "title": "Tree-Strap Belt Drum Kit",
+   "text": "A ratchet strap wraps around a tree or post at chest height. Four pads clip on like belt pouches, a speaker hangs below, and two pedals sit on the ground. Battery powered, with line and DI outputs.",
+   "pic": "c84768/11.2.jpg",
+   "ideaAt": 90,
+   "source": "b",
+   "quality": 3,
+   "judged": "pile"
+  },
+  {
+   "id": "37.1",
+   "f": 13,
+   "title": "Bucket Pack-In Portable Drum Kit",
+   "text": "A 5-gallon bucket holds the whole kit, then flips over to become a drum pad with built-in speakers. Two drum pods and two cymbal pods clip to the rim, with two foot pedal plates on cables.",
+   "pic": "c84768/37.1.jpg",
+   "ideaAt": 296,
+   "source": "b",
+   "quality": 2,
+   "judged": "pile"
+  },
+  {
+   "id": "59.1",
+   "f": 13,
+   "title": "Cajon Seat Brain",
+   "text": "A plywood cajon box you sit on and play like a drum kit: two drum zones on the front, two cymbal pads on the sides, two foot pedals. Any loaded sound plays through its built-in speaker or a bigger one.",
+   "pic": "c84768/59.1.jpg",
+   "ideaAt": 470,
+   "source": "b",
+   "quality": 4,
+   "judged": "pile"
+  },
+  {
+   "id": "31.3",
+   "f": 6,
+   "title": "Garden Stake Pads",
+   "text": "Four drum pads on spikes, pushed into the ground around you, plus two pedals. Stand, kneel or sit; push deeper to set height. A belt or ground hub makes the sound.",
+   "pic": "c84768/31.3.jpg",
+   "ideaAt": 250,
+   "source": "b",
+   "quality": 3,
+   "judged": "pile"
+  },
+  {
+   "id": "68.5",
+   "f": 6,
+   "title": "Ground Spike Pads",
+   "text": "Four height-adjustable, tilting pads on spiked poles form a half-circle around you, with two foot pedals and a belt-worn speaker. Packs into stick bundle and small bag.",
+   "pic": "c84768/68.5.jpg",
+   "ideaAt": 546,
+   "source": "b",
+   "quality": 3,
+   "judged": "pile"
+  },
+  {
+   "id": "11.1",
+   "f": 6,
+   "title": "Tent-Stake Ground Kit",
+   "text": "Four pads sit on springy stakes pushed into grass, sand or soil in an arc around you, with two ground pedals and a handled speaker box behind. Everything packs into a pouch the size of a rolled sleeping bag.",
+   "pic": "c84768/11.1.jpg",
+   "ideaAt": 89,
+   "source": "b",
+   "quality": 3,
+   "judged": "pile"
+  },
+  {
+   "id": "45.1",
+   "f": 1,
+   "title": "Found-Surface Clip Pods",
+   "text": "Four palm-sized pods clamp or stick onto a picnic table, log, bench or rock, and you tap them with sticks to play your assigned samples. Two foot switches and a belt-hung speaker box complete the kit.",
+   "pic": "c84768/45.1.jpg",
+   "ideaAt": 359,
+   "source": "b",
+   "quality": 2,
+   "judged": "pile"
+  },
+  {
+   "id": "7.1",
+   "f": 1,
+   "title": "Clip-On Found-Object Drum Triggers",
+   "text": "A pouch-sized battery box with a speaker and six cabled clips that grip logs, cooler lids or benches, turning them into pads. Two heel pedals are included. Load your own sounds, and plug into a bigger speaker.",
+   "pic": "c84768/7.1.jpg",
+   "ideaAt": 57,
+   "source": "b",
+   "quality": 3,
+   "judged": "pile"
+  },
+  {
+   "id": "59.5",
+   "f": 8,
+   "title": "Magnetic Snap Tiles",
+   "text": "Drum pads, foot pedals and a battery-powered speaker \"brain\" are magnetic tiles that snap together without loose cables. Arrange them in a row, L or cluster on ground, table or lap.",
+   "pic": "c84768/59.5.jpg",
+   "ideaAt": 474,
+   "source": "b",
+   "quality": 2,
+   "judged": "pile"
+  },
+  {
+   "id": "70.6",
+   "f": 8,
+   "title": "Hex Tile Snap Kit",
+   "text": "Six hexagonal tiles snap together with magnets into any layout you like on the ground: two drum tiles, two cymbal tiles, a speaker tile and a brain tile. Two pedals snap onto the outer edges. Packed, the tiles stack flat, about dinner-plate size.",
+   "pic": "c84768/70.6.jpg",
+   "ideaAt": 563,
+   "source": "b",
+   "quality": 3,
+   "judged": "pile"
+  },
+  {
+   "id": "66.3",
+   "f": 8,
+   "title": "Magnetic Hex Tile Drum Kit",
+   "text": "Snap hexagonal tiles into any layout on the ground: four drum pads, two stomp pedals, one battery-powered speaker brain. Circle yourself or spread wide, then stack into a tote.",
+   "pic": "c84768/66.3.jpg",
+   "ideaAt": 528,
+   "source": "b",
+   "quality": 3,
+   "judged": "pile"
+  },
+  {
+   "id": "58.1",
+   "f": 3,
+   "title": "Strike-Anywhere Finger Gloves",
+   "text": "Fingerless gloves let you drum on any hard surface, like a rock, bench or your knees. Four fingertips act as two drums and two cymbals, with two foot pedals and a belt box holding speaker and battery.",
+   "pic": "c84768/58.1.jpg",
+   "ideaAt": 462,
+   "source": "b",
+   "quality": 3,
+   "judged": "pile"
+  },
+  {
+   "id": "23.1",
+   "f": 3,
+   "title": "Slap Gloves and Shoe Triggers",
+   "text": "Wearable drum kit: slap thighs, trees or ground with palm-and-finger gloves, tap shoe plates for pedals. A belt box holds the speaker and battery.",
+   "pic": "c84768/23.1.jpg",
+   "ideaAt": 185,
+   "source": "b",
+   "quality": 2,
+   "judged": "pile"
+  },
+  {
+   "id": "9.8",
+   "f": 3,
+   "title": "Tap Glove Kit",
+   "text": "Fingerless gloves with pads on fingertips and palm heels, plus pedal insoles for each foot. Tap any firm surface and hear drum sounds from a small belt speaker. Very light, fits in a jacket pocket.",
+   "pic": "c84768/9.8.jpg",
+   "ideaAt": 80,
+   "source": "b",
+   "quality": 3,
+   "judged": "pile"
+  },
+  {
+   "id": "26.3",
+   "f": 19,
+   "title": "Clapper Paddles",
+   "text": "Two hand-held paddles, each with a drum face and a cymbal face, played by slapping them on knees, trees or each other, or tapping with fingers. A belt-clipped speaker box connects to two foot pedals.",
+   "pic": "c84768/26.3.jpg",
+   "ideaAt": 211,
+   "source": "b",
+   "quality": 2,
+   "judged": "pile"
+  },
+  {
+   "id": "27.4",
+   "f": 19,
+   "title": "Paddle Pair Kit",
+   "text": "Hold a flat paddle in each hand, with a pad on both faces for four pads in total. Tap them on your knees, a table or each other, and use two foot pedals. A light belt box carries the rest.",
+   "pic": "c84768/27.4.jpg",
+   "ideaAt": 219,
+   "source": "b",
+   "quality": 3,
+   "judged": "pile"
+  },
+  {
+   "id": "47.8",
+   "f": 28,
+   "title": "Slat Bar Resonator",
+   "text": "Four wooden bars sit on a folding printed frame like a small marimba, played with sticks and two plug-in pedals. A speaker box underneath adds a warm wooden knock to the sampled sounds. It folds flat into a tote bag.",
+   "pic": "c84768/47.8.jpg",
+   "ideaAt": 381,
+   "source": "b",
+   "quality": 3,
+   "judged": "pile"
+  },
+  {
+   "id": "32.3",
+   "f": 31,
+   "title": "Magnet-Spring Plate Deck",
+   "text": "A slim, laptop-sized deck with four large pads that press down like deep keyboard keys. Play with sticks or fingers on your lap or a table, with two side-plugged pedals and a front speaker.",
+   "pic": "c84768/32.3.jpg",
+   "ideaAt": 258,
+   "source": "b",
+   "quality": 3,
+   "judged": "pile"
+  },
+  {
+   "id": "31.8",
+   "f": 15,
+   "title": "Tree-Line Kit",
+   "text": "Four pad plates clip onto a cord strung from a branch or post to the ground and sway when hit. A belt box holds the sound, battery and speaker; two pedals sit on the ground.",
+   "pic": "c84768/31.8.jpg",
+   "ideaAt": 255,
+   "source": "b",
+   "quality": 2,
+   "judged": "pile"
+  },
+  {
+   "id": "19.6",
+   "f": 18,
+   "title": "Handheld Slab with Shoe Pedal Insoles",
+   "text": "A flat slab you hold like a tambourine, with a drum pad on each face and a cymbal strip on each edge, played with a stick. Wireless shoe insoles act as pedals. A strap carries the built-in speaker.",
+   "pic": "c84768/19.6.jpg",
+   "ideaAt": 158,
+   "source": "b",
+   "quality": 2,
+   "judged": "pile"
+  },
+  {
+   "id": "36.5",
+   "f": 32,
+   "title": "Bucket Carousel Portable Drum Kit",
+   "text": "A plastic bucket carries sticks, pedals and cables, then becomes the kit. Four pads sit on a ring on the lid; spin it to bring any pad under your hand. The speaker is built in.",
+   "pic": "c84768/36.5.jpg",
+   "ideaAt": 292,
+   "source": "b",
+   "quality": 2,
+   "judged": "pile"
+  },
+  {
+   "id": "47.5",
+   "f": 32,
+   "title": "Lazy Susan Carousel Drum Kit",
+   "text": "A round turntable on a short stand with four pads around the rim. Sit in the middle and spin the ring to bring any pad under your sticks. Pedals sit at your feet on a cable.",
+   "pic": "c84768/47.5.jpg",
+   "ideaAt": 378,
+   "source": "b",
+   "quality": 2,
+   "judged": "pile"
+  },
+  {
+   "id": "4.1",
+   "f": 4,
+   "title": "Air Stick Kit",
+   "text": "Two sensor-equipped drumsticks you tap on any surface. Where each stick points picks one of four sounds, left drum, right drum or either cymbal. Foot switches play kick and hi-hat, and a small battery speaker box plays the sounds.",
+   "pic": "c84768/4.1.jpg",
+   "ideaAt": 33,
+   "source": "b",
+   "quality": 2,
+   "judged": "pile"
+  },
+  {
+   "id": "10.6",
+   "f": 34,
+   "title": "Clap Cymbals with Floor Drums",
+   "text": "Hold a cymbal disc in each hand and clap them together or tap them on your thigh for crash and hi-hat. Strike two ground pads with hands or sticks. A floor box holds the speaker and two foot pedals.",
+   "pic": "c84768/10.6.jpg",
+   "ideaAt": 86,
+   "source": "b",
+   "quality": 2,
+   "judged": "pile"
+  }
+ ]
+}
