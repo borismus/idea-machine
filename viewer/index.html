@@ -1009,7 +1009,7 @@ const blueprint = {
     };
     const idxNew = [], idxOld = []; F.forEach((g, j) => (g.isNew ? idxNew : idxOld).push(j));
     place(`NEW AFTER THE STOP · ${idxNew.length}`, 'NO GOOD IDEA FROM THE PILE: EVERY ONE CAME FROM AN ARM', idxNew);
-    place(`THE PILE'S FAMILIES · ${idxOld.length}`, FA ? 'GREY = GOOD IDEAS FROM THE PILE · COLOUR = WHAT THE ARMS ADDED TO THE SAME KIND' : 'MOST GOOD IDEAS FIRST', idxOld);
+    place(`THE PILE'S FAMILIES · ${idxOld.length}`, FA ? 'GREY = GOOD IDEAS FROM THE PILE · COLOUR = WHAT THE ARMS ADDED TO THE SAME FAMILY' : 'MOST GOOD IDEAS FIRST', idxOld);
     const total = y, maxScroll = Math.max(0, total - A.h); galScroll = clamp(galScroll, 0, maxScroll); galMaxScroll = maxScroll;
     const sy = A.y - galScroll;
     c.save(); c.beginPath(); c.rect(A.x - 2, A.y, A.w + 4, A.h); c.clip();

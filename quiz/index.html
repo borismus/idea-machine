@@ -107,7 +107,7 @@ const BACK = (() => { try { const u = new URL(Q.get('back') || ''); return /^htt
 if (SOLO) document.body.classList.add('solo');
 const ARM = { b: 'the pile', p: 'more of the same', g: 'filling a gap in the grid', m: 'avoiding the grid cells already covered', f: 'avoiding the families already found' };
 const SRC_NAME = { b: 'Pile, before the stop', p: 'More of the same', g: 'Fill the gaps', m: 'Novelty cells', f: 'Novelty families' };
-const BAND_NAME = { early: 'Early kinds', middle: 'Middle kinds', late: 'Late kinds', after: 'Found after the stop' };
+const BAND_NAME = { early: 'Early families', middle: 'Middle families', late: 'Late families', after: 'Found after the stop' };
 const app = document.getElementById('app');
 const store = { get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 const rid = () => Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
@@ -281,17 +281,17 @@ async function saveBottom() {
 // ---------- the reveal ----------
 function why(c) {
   const f = famOf[c.f];
-  if (f.band === 'after') return `A kind of drum kit found only after the pile had slowed down, by ${ARM[c.source] || 'one of the four ways'}.`;
-  const when = f.band === 'early' ? 'one of the first kinds the machine came up with' : f.band === 'middle' ? 'a kind that turned up once the obvious ones were in' : 'a late kind, when new ones had become rare';
+  if (f.band === 'after') return `A family of drum kits found only after the pile had slowed down, by ${ARM[c.source] || 'one of the four ways'}.`;
+  const when = f.band === 'early' ? 'one of the first families the machine came up with' : f.band === 'middle' ? 'a family that turned up once the obvious ones were in' : 'a late family, when new ones had become rare';
   const own = c.ideaAt ? ` This card was idea ${c.ideaAt.toLocaleString()}.` : c.source !== 'b' ? ` This card came later, from ${ARM[c.source]}.` : '';
-  return `Its kind first appeared at idea ${f.familyAt.toLocaleString()} of the pile: ${when}.${own}`;
+  return `Its family first appeared at idea ${f.familyAt.toLocaleString()} of the pile: ${when}.${own}`;
 }
 
 function chart() {
   // the pile's curve (families of the final sort against ideas, up to the stop), then a zone for the new families
   const W = 760, H = 270, L = 44, R = 20, T = 18, B = 40, AZ = 150;           // AZ: width of the after-the-stop zone
   const xw = W - L - R - AZ - 16, yh = H - T - B, maxF = D.curve.at(-1)[1] + D.newAfter;
-  const X = i => L + xw * Math.sqrt(i / D.stop),   // square-root scale: most kinds arrive in the first few hundred ideas
+  const X = i => L + xw * Math.sqrt(i / D.stop),   // square-root scale: most families arrive in the first few hundred ideas
     Y = n => T + yh - yh * n / maxF, ax = L + xw + 16;
   const fams = D.families, old = D.curve.at(-1)[1];
   // band zones along the x axis, split halfway between the last family of one band and the first of the next
@@ -301,7 +301,7 @@ function chart() {
   ['early', 'middle', 'late'].forEach((b, k) => {
     const x0 = X(cut[k]), x1 = X(cut[k + 1]);
     s += `<rect x="${x0}" y="${T}" width="${x1 - x0}" height="${yh}" fill="var(--band-${b})"/>`;
-    s += `<text x="${(x0 + x1) / 2}" y="${T + 14}" font-size="12" text-anchor="middle" fill="#53686e">${b === 'early' ? 'early kinds' : b}</text>`;
+    s += `<text x="${(x0 + x1) / 2}" y="${T + 14}" font-size="12" text-anchor="middle" fill="#53686e">${b === 'early' ? 'early families' : b}</text>`;
     if (k) s += `<path d="M${x0} ${T}V${T + yh}" stroke="#ffffff" stroke-width="2"/>`;
   });
   s += `<rect x="${ax}" y="${T}" width="${AZ}" height="${yh}" fill="var(--band-after)"/>`;
@@ -314,7 +314,7 @@ function chart() {
   [10, 50, 100, 250].filter(i => i < D.stop * .8).forEach(i => s += `<path d="M${X(i)} ${T + yh}v4" stroke="#c8d4d4"/><text x="${X(i)}" y="${T + yh + 16}" font-size="11" text-anchor="middle" fill="#53686e">${i}</text>`);
   s += `<text x="${X(D.stop)}" y="${T + yh + 16}" font-size="11" text-anchor="middle" fill="#53686e">${D.stop.toLocaleString()}</text>`;
   s += `<text x="${L + xw / 2}" y="${H - 6}" font-size="12" text-anchor="middle" fill="#53686e">ideas, in the order the machine made them</text>`;
-  s += `<text x="12" y="${T + yh / 2}" font-size="12" fill="#53686e" transform="rotate(-90 12 ${T + yh / 2})" text-anchor="middle">kinds found</text>`;
+  s += `<text x="12" y="${T + yh / 2}" font-size="12" fill="#53686e" transform="rotate(-90 12 ${T + yh / 2})" text-anchor="middle">families found</text>`;
   // the new families, a grid of squares in the zone, one each, coloured by the way that found them
   const nw = fams.filter(f => f.band === 'after'), pos = {};
   nw.forEach((f, k) => { const x = ax + 22 + (k % 5) * 26, y = T + 44 + Math.floor(k / 5) * 26; pos[f.f] = [x, y]; s += `<rect x="${x - 7}" y="${y - 7}" width="14" height="14" rx="3" fill="var(--s-${f.arms[0] || 'p'})" opacity=".35"/>`; });
@@ -337,13 +337,13 @@ async function renderReveal() {
   };
   app.innerHTML = `${header()}<div class="reveal">
     <h2>Where your picks came from</h2>
-    <div class="sub">The machine kept proposing drum kits until new kinds stopped coming: the line shows how many different kinds it had found by each idea. Then four ways of steering it got the same budget to find more.</div>
+    <div class="sub">The machine kept proposing drum kits until new families stopped coming: the line shows how many different families it had found by each idea. Then four ways of steering it got the same budget to find more.</div>
     <div class="chart">${chart()}</div>
-    <div class="legend"><span><i style="background:var(--band-early)"></i>Early kinds</span><span><i style="background:var(--band-middle)"></i>Middle</span><span><i style="background:var(--band-late)"></i>Late</span><span><i style="background:var(--band-after)"></i>Found after the stop</span></div>
+    <div class="legend"><span><i style="background:var(--band-early)"></i>Early families</span><span><i style="background:var(--band-middle)"></i>Middle</span><span><i style="background:var(--band-late)"></i>Late</span><span><i style="background:var(--band-after)"></i>Found after the stop</span></div>
     <div class="picks">${S.top.map((id, k) => row(id, k, true)).join('')}${S.bottom.map(id => row(id, 0, false)).join('')}</div>
     <h2>Everyone so far</h2><div class="crowd" id="crowd"><span class="small">Counting…</span></div>
     <div class="actions"><button class="primary" id="again">Deal me another twelve</button>
-      <a class="small" href="../viewer/#${encodeURIComponent(D.key)}/5" target="_top">See every kind in the replay viewer</a></div>
+      <a class="small" href="../viewer/#${encodeURIComponent(D.key)}/5" target="_top">See every family in the replay viewer</a></div>
     ${BACK ? `<a class="back" href="${esc(BACK)}">← Back to the post</a>` : ''}</div>`;
   document.getElementById('again').onclick = () => { newRound(); window.scrollTo(0, 0); };
   post();
