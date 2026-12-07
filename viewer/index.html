@@ -1,14 +1,14 @@
 <!doctype html>
-<!-- The replay viewer: one run of the invention machine, step by step (generate, judge, sort into families, the
-     grid, and what each arm finds after the pile runs dry). Reads ../runs/index.json and ../runs/<run>.json. -->
+<!-- The replay viewer: one run of the idea machine, step by step (propose and judge, sort into families, the grid,
+     what each arm finds after the pile stops, and the final families). Reads ../runs/index.json and ../runs/<run>.json. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Invention Machine Replay</title>
+<title>Idea machine replay</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Courier+Prime:wght@400;700&family=Share+Tech+Mono&family=Barlow+Condensed:wght@500;700&family=Special+Elite&family=IM+Fell+English+SC&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
 [hidden] { display: none !important; }
 /* Layout: one 16:9 stage (canvas), the transport bar under it, then a short note on what is shown. The blueprint is
@@ -18,13 +18,13 @@
   --ui-font: "Big Shoulders Display", "Arial Narrow", sans-serif; --body-font: "Courier Prime", "Courier New", monospace;
 }
 body[data-look="blueprint"] { --bg: #0f3d6e; --fg: #e8f0fa; --muted: #9db8d8; --accent: #ffd447; --panel: #134a84; --line: #cfe0f4; --good: #ffd447; --bad: #9db8d8;
-  --ui-font: "Barlow Condensed", "Arial Narrow", sans-serif; --body-font: "Share Tech Mono", ui-monospace, monospace; color-scheme: dark; }
+  --ui-font: Inter, system-ui, sans-serif; --body-font: Inter, system-ui, sans-serif; color-scheme: dark; }
 body { background: var(--bg); color: var(--fg); font-family: var(--body-font); margin: 0;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 14px 40px;
   transition: background .25s; }
 .wrap { max-width: 1400px; margin: 0 auto; display: grid; gap: 12px; }
 nav.looks { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-nav.looks .lbl { font-family: var(--ui-font); text-transform: uppercase; letter-spacing: .08em; font-size: 13px; color: var(--muted); margin-right: 6px; }
+nav.looks .lbl { font-family: var(--ui-font); font-size: 14px; color: var(--muted); margin-right: 6px; }
 nav.looks a { font-family: var(--ui-font); font-size: 16px; text-decoration: none; color: var(--fg); padding: 5px 12px; border: 1.5px solid var(--line); border-radius: 0; letter-spacing: .04em; }
 nav.looks a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 nav.looks a:focus-visible, .bar button:focus-visible, .bar input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -50,7 +50,7 @@ canvas { display: block; width: 100%; height: 100%; cursor: default; }
 .fd { position: fixed; inset: 0; z-index: 20; background: rgb(4 12 24); display: flex; align-items: center; justify-content: center; padding: 2vh 2vw; }
 .fd-box { width: min(1560px, 96vw); max-height: 96vh; display: flex; flex-direction: column; gap: 12px; color: var(--fg); font: 14px/1.45 var(--body-font); }
 .fd-head { display: flex; flex-direction: column; gap: 4px; padding-right: 52px; height: 112px; overflow: hidden; flex: none; }
-.fd-nav { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+.fd-nav { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; }
 .fd-head h2 { font: 700 34px/1.05 var(--ui-font); color: var(--accent); margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fd-head p { margin: 0; color: var(--muted); max-width: 120ch; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .fd-body { display: flex; gap: 18px; min-height: 0; align-items: flex-start; }
@@ -71,11 +71,11 @@ canvas { display: block; width: 100%; height: 100%; cursor: default; }
 .fd-thumbs button img { width: 100%; height: 100%; object-fit: contain; background: #fff; display: block; }
 .fd-thumbs button[aria-current="true"] { border-color: var(--accent); outline: 2px solid var(--accent); }
 .fd-text { flex: 0 0 380px; max-height: calc(96vh - 150px); overflow: auto; background: var(--panel); border: 1.5px solid var(--line); padding: 14px 16px; }
-.fd-text .n { color: var(--muted); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+.fd-text .n { color: var(--muted); font-size: 12px; }
 .fd-text h3 { font: 700 26px/1.05 var(--ui-font); color: var(--accent); margin: 4px 0 10px; }
 .fd-text p { margin: 0 0 8px; } .fd-text .meta { color: var(--muted); font-size: 12px; }
 .fd button { color: var(--fg); background: var(--panel); border: 1.5px solid var(--line); cursor: pointer; font: 700 14px/1 var(--body-font); }
-.fd .fd-famnav { padding: 6px 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.fd .fd-famnav { padding: 6px 10px; font-size: 12px; }
 .fd .fd-x { position: fixed; top: 14px; right: 16px; width: 40px; height: 40px; font-size: 22px; }
 .fd .fd-arrow { position: absolute; top: 50%; width: 44px; height: 64px; margin-top: -32px; font-size: 26px; background: rgb(15 61 110 / .85); }
 .fd .fd-prev { left: 8px; } .fd .fd-next { right: 8px; }
@@ -88,8 +88,14 @@ canvas { display: block; width: 100%; height: 100%; cursor: default; }
 .fd-legend i.sh { background: linear-gradient(90deg, rgba(127,224,255,.5), #7fe0ff); } .fd-legend i.ol { border: 2px solid #fff; box-sizing: border-box; }
 .fd-legend i.pr { background: linear-gradient(135deg, #ff9d7a 45%, transparent 46%); }
 .fd-hover { min-height: 2.6em; color: var(--fg) !important; }
+.fd-judge { margin: 10px 0 12px; padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.fd-judge .vd { font-weight: 600; margin-bottom: 6px; } .fd-judge .vd.good { color: var(--good); } .fd-judge .vd.bad { color: var(--bad); }
+.fd-judge ul { list-style: none; margin: 0 0 8px; padding: 0; font-size: 13px; }
+.fd-judge li { margin: 2px 0; } .fd-judge li span { display: inline-block; width: 1.2em; font-weight: 700; }
+.fd-judge li.ok span { color: var(--good); } .fd-judge li.no, .fd-judge li.na { color: var(--muted); }
+.fd-judge .why { font-size: 13px; color: var(--muted); margin: 0; }
 @media (max-width: 900px) { .fd-body { flex-direction: column; overflow: auto; } .fd-text { flex-basis: auto; width: 100%; max-height: none; } .fd-stage { height: 50vh; } .fd-thumbs button { width: 28%; } }
-.tip .vd { font-family: var(--ui-font); font-size: 17px; letter-spacing: .06em; text-transform: uppercase; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+.tip .vd { font-family: var(--ui-font); font-size: 15px; font-weight: 600; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
 .tip .vd.good { color: var(--good); } .tip .vd.bad { color: var(--bad); }
 .tip ul.tests { list-style: none; margin: 4px 0; padding: 0; font-size: 12px; }
 .tip ul.tests li.no { color: var(--muted); }
@@ -107,7 +113,7 @@ body[data-look="blueprint"] .bar button.primary { color: #1a130b; }
 .seg button + button { border-left: 0; }
 .seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
 .ctl { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.ctl label { color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-size: 13px; }
+.ctl label { color: var(--muted); font-size: 13px; }
 .ctl output { font-variant-numeric: tabular-nums; min-width: 9ch; }
 .bar .readout { flex: 1 1 260px; min-width: 0; font-variant-numeric: tabular-nums; }
 .timeline { flex: 1 1 100%; min-width: 0; }
@@ -122,7 +128,7 @@ body[data-look="blueprint"] .bar button.primary { color: #1a130b; }
 .notches button[data-align="left"] i { left: 0; } .notches button[data-align="right"] i { left: 100%; }
 .notches button:hover, .notches button:focus-visible { color: var(--accent); outline: 1px solid var(--accent); }
 input[type=range] { accent-color: var(--accent); }
-.note { max-width: 72ch; font-size: 14px; line-height: 1.55; color: var(--fg); }
+.note { max-width: 90ch; font-size: 15px; line-height: 1.5; color: var(--fg); min-height: 3em; }
 .note b { font-family: var(--ui-font); letter-spacing: .03em; font-weight: 700; }
 .note .muted { color: var(--muted); }
 .loading { font-family: var(--ui-font); padding: 40px 0; }
@@ -133,16 +139,16 @@ input[type=range] { accent-color: var(--accent); }
 
 <div class="wrap">
   <nav class="looks" aria-label="Run">
-    <span class="runpick"><label class="lbl" for="runSel">Run</label><select id="runSel" aria-label="Run"></select></span>
+    <span class="runpick"><label class="lbl" for="runSel">Brief</label><select id="runSel" aria-label="Run"></select></span>
   </nav>
   <div class="stagewrap" id="stagewrap">
-    <canvas id="stage" role="img" aria-label="Replay of steps 1 and 2: four generator machines, each shown 24 earlier titles, print 8 idea cards per round; two judge machines (one Codex call of 16 cards each) rate every card on four tests at once and stamp it good or bad; the judge desk shows the four tests with the answers counted so far, one card a round with its four answers and Codex's reason, and the real products the novelty test compares against; the cards go into a pile split into good and bad."></canvas>
+    <canvas id="stage" role="img" aria-label="A replay of one run of the idea machine: Claude proposes ideas, Codex judges each one and sorts them into families; after the pile stops, a grid, four arms that keep going, and the final families."></canvas>
     <div class="tip" id="tip" hidden></div>
     <div class="fd" id="fd" hidden role="dialog" aria-modal="true" aria-label="Family detail">
       <button class="fd-x" id="fdX" type="button" aria-label="Close">×</button>
       <div class="fd-box">
         <div class="fd-head">
-          <div class="fd-nav"><button class="fd-famnav" id="fdPrevF" type="button">‹ prev family</button><span id="fdCount"></span><button class="fd-famnav" id="fdNextF" type="button">next family ›</button><span>· ← → ideas · ↑ ↓ families · Esc closes</span></div>
+          <div class="fd-nav"><button class="fd-famnav" id="fdPrevF" type="button">‹ Previous family</button><span id="fdCount"></span><button class="fd-famnav" id="fdNextF" type="button">Next family ›</button></div>
           <h2 id="fdName"></h2><p id="fdDef"></p>
         </div>
         <div class="fd-body">
@@ -151,7 +157,7 @@ input[type=range] { accent-color: var(--accent); }
             <div class="fd-stage" id="fdStage"><button class="fd-arrow fd-prev" id="fdPrev" type="button" aria-label="Previous idea">‹</button><img id="fdImg" alt=""><div class="fd-none" id="fdNone" hidden>No picture yet</div><button class="fd-arrow fd-next" id="fdNext" type="button" aria-label="Next idea">›</button></div>
             <div class="fd-thumbs" id="fdThumbs"></div>
           </div>
-          <div class="fd-text"><div class="fd-map"><div class="n">Where its ideas sit on the grid</div><canvas id="fdMap" aria-label="This family's cells on the grid"></canvas><div class="fd-legend"><span><i class="sh"></i>shade: share of its ideas</span><span><i class="ol"></i>white outline: most of its good ideas</span><span><i class="pr"></i>coral corner: a real product (step 0)</span></div><p class="meta fd-hover" id="fdMapHover"></p><p class="meta" id="fdMapCap"></p></div><div class="n" id="fdN"></div><h3 id="fdTitle"></h3><p id="fdWhat"></p><p id="fdHow"></p><p class="meta" id="fdParts"></p><p class="meta" id="fdMeta"></p></div>
+          <div class="fd-text"><div class="fd-map"><div class="n">Where its ideas sit on the grid</div><canvas id="fdMap" aria-label="This family's cells on the grid"></canvas><div class="fd-legend"><span><i class="sh"></i>its ideas</span><span><i class="ol"></i>most of its good ideas</span><span><i class="pr"></i>a real product</span></div><p class="meta fd-hover" id="fdMapHover"></p><p class="meta" id="fdMapCap"></p></div><div class="n" id="fdN"></div><h3 id="fdTitle"></h3><p id="fdWhat"></p><div class="fd-judge" id="fdJudge"></div><p id="fdHow"></p><p class="meta" id="fdParts"></p><p class="meta" id="fdMeta"></p></div>
         </div>
       </div>
     </div>
@@ -160,7 +166,6 @@ input[type=range] { accent-color: var(--accent); }
     <button id="play" class="primary" type="button">Play</button>
     <span class="ctl"><label for="speed">Speed</label><input id="speed" type="range" min="0" max="100" step="1"><output id="speedOut"></output></span>
     <output id="scrubOut" class="readout">0</output>
-    <button id="snd" type="button" aria-pressed="true">Sound on</button>
     <div class="timeline"><input id="scrub" type="range" min="0" max="10000" step="1" value="0" aria-label="Timeline"><div class="notches" id="notches"></div></div>
   </div>
   <div class="note" id="note"><div class="loading">Loading the run…</div></div>
@@ -190,7 +195,7 @@ const shakeAt = [0, 0, 0, 0];
 // "off", works not "no", new); quality only ranks. Exports made before carry no goodRule and used the strict rule
 // (quality 3+ and works "yes" too). NT: how many of the four tests can fail a card (3, or 4 under the strict rule).
 let STRICT = false, NT = 3;
-let TESTS = ['ASKED-FOR', 'WORKS', 'NEW', 'QUALITY'];
+let TESTS = ['ASKED-FOR', 'WORKS', 'NOVEL', 'QUALITY'];
 
 // ---------- helpers ----------
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -200,7 +205,17 @@ const center = r => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
 function nameOf(i) { let n = i + 1, s = ''; while (n > 0) { n--; s = String.fromCharCode(65 + n % 26) + s; n = Math.floor(n / 26); } return s; }
 function rr(c, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 const wrapCache = new Map();
+// Labels are written in capitals in the code; they're drawn in sentence case. A string with any lowercase letter (an
+// idea, a product, a family name) is drawn as it is, and so are short codes (card names A, AB, a GOOD stamp).
+const NAMES = [['codex', 'Codex'], ['claude', 'Claude'], ['more of the same', 'More of the same'], ['fill the gaps', 'Fill the gaps'], ['novelty cells', 'Novelty cells'], ['novelty families', 'Novelty families']];
+function sc(t) {
+  t = String(t); if (/[a-z]/.test(t) || !/[A-Z]/.test(t) || (t.length <= 4 && !t.includes(' '))) return t;
+  let o = t.toLowerCase().replace(/(^|[.:·=]\s+)([a-z])/g, (m, a, b) => a + b.toUpperCase());
+  for (const [a, b] of NAMES) o = o.replace(new RegExp('\\b' + a + '\\b', 'g'), b);
+  return o;
+}
 function wrap(text, font, maxW, maxLines) {
+  text = sc(text);
   maxW = Math.max(8, Math.round(maxW / 4) * 4);
   const k = font + '|' + maxW + '|' + maxLines + '|' + text;
   const hit = wrapCache.get(k); if (hit) return hit;
@@ -221,8 +236,8 @@ function wrap(text, font, maxW, maxLines) {
   wrapCache.set(k, lines); return lines;
 }
 let TXT_OFF = false;
-function text(c, s, x, y, font, color, align = 'left', base = 'alphabetic') { if (TXT_OFF) return; c.font = font; c.fillStyle = color; c.textAlign = align; c.textBaseline = base; c.fillText(s, x, y); }
-function lines(c, ls, x, y, lh, font, color) { if (TXT_OFF) return; c.font = font; c.fillStyle = color; c.textAlign = 'left'; c.textBaseline = 'top'; ls.forEach((l, i) => c.fillText(l, x, y + i * lh)); }
+function text(c, s, x, y, font, color, align = 'left', base = 'alphabetic') { if (TXT_OFF) return; c.font = font; c.fillStyle = color; c.textAlign = align; c.textBaseline = base; c.fillText(sc(s), x, y); }
+function lines(c, ls, x, y, lh, font, color) { if (TXT_OFF) return; c.font = font; c.fillStyle = color; c.textAlign = 'left'; c.textBaseline = 'top'; ls.forEach((l, i) => c.fillText(sc(l), x, y + i * lh)); }
 function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 function fmtT(sec) { sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`; }
 // The pile split in two blocks of the same card size: good from the left, bad from the right, a free column between.
@@ -301,22 +316,21 @@ function lampState(S, B, t, b) {
 function benchStatus(S, B, short) {
   if (!S.done && B.n === 0) return 'no cards this round';
   const p = S.jPhase;
-  return p === 'stamp' ? (short ? `stamped ${B.last + 1}/${B.n}` : `stamped ${B.last + 1} of ${B.n}`) : p === 'read' ? `reading ${B.n} cards` : p === 'feed' ? `taking in ${B.n}` : p === 'send' ? 'sent to the pile'
-    : p === 'sorting' ? (short ? 'idle (step 3 next)' : 'idle · family sorting (step 3)') : p === 'done' ? 'stopped' : 'waiting for cards';
+  return p === 'stamp' ? `judged ${B.last + 1} of ${B.n}` : p === 'read' ? `reading ${B.n} ideas` : p === 'feed' ? `taking in ${B.n}` : p === 'send' ? 'sent to the pile'
+    : p === 'sorting' ? 'waiting: sorting into families' : p === 'done' ? 'stopped' : 'waiting for ideas';
 }
-let LAMP_NAMES = ['ASKED', 'WORKS', 'NEW', 'Q 3+'];
+let LAMP_NAMES = ['Asked', 'Works', 'Novel', 'Q 3+'];
 function sorterStatus(S, st) {
   const ST = D.settings || {};
-  if (S.done && S.post && S.post.key === 'final') return 'THE PILE HAS STOPPED · FINAL CHECK SORT (REPORT ONLY)';
-  if (S.done) return 'STOPPED: ' + String(D.stopped || '').toUpperCase();
+  if (S.done) return 'Stopped: ' + String(D.stopped || '');
   const c = st.cur;
-  if (!c) return st.k === 0 ? `WAITING FOR ${ST.firstSort} IDEAS · ${S.nPile} SO FAR` : `IDLE · FILES AGAIN AT ${ST.sortEvery} UNFILED`;
-  const E = EV[c.e], nNew = E.ideas - st.unf, calls = Math.ceil(nNew / (ST.fileChunk || 30));
-  if (c.ph === 'rule') return `READING ${E.ideas} IDEAS · WRITING THE RULE`;
-  if (c.ph === 'fams') return `LISTING THE FIRST ${E.after} FAMILIES`;
-  if (c.ph === 'file') return `FILING ${nNew} NEW IDEAS (${calls} CALLS OF ≤${ST.fileChunk || 30})`.replace('≤', 'UP TO ');
-  if (c.ph === 'newfam') return `${st.none} IN NONE (LIMIT ${ST.noneLimit}) · ${E.after - E.before} NEW FAMILIES`;
-  return `REFILING THE NONE BIN INTO ALL ${E.after}`;
+  if (!c) return st.k === 0 ? `${S.nPile} of ${ST.firstSort} ideas` : `sorts again at ${ST.sortEvery} new ideas`;
+  const E = EV[c.e], nNew = E.ideas - st.unf;
+  if (c.ph === 'rule') return `reading ${E.ideas} ideas, writing the rule`;
+  if (c.ph === 'fams') return `naming the first ${E.after} families`;
+  if (c.ph === 'file') return `sorting ${nNew} new ideas`;
+  if (c.ph === 'newfam') return `${st.none} fit no family: naming ${E.after - E.before} new families`;
+  return `sorting the ones that fit none again`;
 }
 
 // ---------- schedules: the replay's clock (periodic: each round its own fixed length) and the run's real times ----------
@@ -469,7 +483,7 @@ let galHits = [], galOver = null, galScroll = 0, galMaxScroll = 0, galArea = nul
 // baseline), the plain pile after it (the same grey, hollow: same process, later), then the three steering arms
 // (hues checked on the panel's #0f3d6e: all pairs apart under colour-blindness, 3:1 contrast or better)
 const GAL_SRC = ['b', 'p', 'g', 'm', 'f'], GAL_ARMS = ['p', 'g', 'm', 'f'];
-const GAL_SRC_NAME = { b: 'PILE, BEFORE THE STOP', p: 'MORE OF THE SAME', g: 'FILL THE GAPS', m: 'NOVELTY CELLS', f: 'NOVELTY FAMILIES' };
+const GAL_SRC_NAME = { b: 'The pile, before the stop', p: 'More of the same', g: 'Fill the gaps', m: 'Novelty cells', f: 'Novelty families' };
 const GAL_COL = { b: '#8fa8c4', p: '#8fa8c4', g: '#00a888', m: '#9887ef', f: '#e76624' };
 // exports without the final sort over everything have no sources: every good idea is the pile's
 const galSrc = g => g.src || { b: g.nGood || g.members.length };
@@ -484,7 +498,7 @@ function prodTag(c, x, y, maxW, long, short) {
 }
 // view 5's ideas: the pile's cards, or (final sort over everything) an arm's or a late pile idea, at i = -(k+1) in D.xcards
 const cardAt = i => i >= 0 ? D.cards[i] : D.xcards[-i - 1], vgAt = i => i >= 0 ? VG[i] : 1, FILED = () => D.galFiled || D.filed;
-const ARM_NAME = { p: 'MORE OF THE SAME', g: 'FILL THE GAPS', m: 'NOVELTY CELLS', f: 'NOVELTY FAMILIES' };
+const ARM_NAME = { p: 'More of the same', g: 'Fill the gaps', m: 'Novelty cells', f: 'Novelty families' };
 // where each good family's ideas sit on the counting table, for the family detail's mini-table: fams[j]: { all, good:
 // cell -> count, n: its ideas on the table, home: the cell with most of its good ideas (ties: most ideas, then the lower
 // cell) }; off: families with none of its ideas on the table
@@ -582,7 +596,7 @@ function famFrame(S) {
 }
 
 // ---------- sound: a synthesized cha-chunk, and a stamp ----------
-let ac = null, noiseBuf = null, soundOn = true, lastChunk = 0, lastStamp = 0;
+let ac = null, noiseBuf = null, soundOn = false, lastChunk = 0, lastStamp = 0;
 function ensureAudio() {
   try {
     if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); const len = ac.sampleRate * .3; noiseBuf = ac.createBuffer(1, len, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; }
@@ -674,7 +688,7 @@ function featureNow(S) {
 // Each look: geometry (box/slot/tray for the machines, jbox/jcard for the judge, layout/pilePos for the pile) and
 // drawing (bg, pileFrame, judge, card, machine, thread, hud).
 const BP = { bg: '#0f3d6e', line: '#dce9f8', dim: 'rgba(220,233,248,.35)', yel: '#ffd447',
-  mono: w => `400 ${w}px "Share Tech Mono", ui-monospace, monospace`, cond: w => `700 ${w}px "Barlow Condensed", "Arial Narrow", sans-serif` };
+  mono: w => `400 ${w}px Inter, system-ui, sans-serif`, cond: w => `600 ${Math.round(w * .8)}px Inter, system-ui, sans-serif` };
 const blueprint = {
   box: m => ({ x: 44 + (m % 2) * 372, y: 92 + Math.floor(m / 2) * 300, w: 352, h: 288 }),
   slot(m, k) { const M = this.box(m), cw = (M.w - 24) / 6; return { x: M.x + 12 + (k % 6) * cw, y: M.y + 34 + Math.floor(k / 6) * 30, w: cw - 6, h: 24 }; },
@@ -706,27 +720,23 @@ const blueprint = {
     if (!gridOn(S)) {
       // before the pile stops: an empty table frame
       c.strokeStyle = BP.line; c.lineWidth = 1.6; c.strokeRect(G.x, G.y, G.w, G.h);
-      text(c, '3 · THE GRID', G.x + 14, G.y + 26, BP.cond(24), BP.line);
+      text(c, 'The grid', G.x + 14, G.y + 26, BP.cond(24), BP.line);
       c.strokeStyle = 'rgba(220,233,248,.18)'; c.lineWidth = 1; c.strokeRect(TA.x, TA.y, TA.w, TA.h);
       for (let h = 1; h < nh; h++) { c.beginPath(); c.moveTo(TA.x + h * cw, TA.y); c.lineTo(TA.x + h * cw, TA.y + TA.h); c.stroke(); }
       for (let w = 1; w < nw; w++) { c.beginPath(); c.moveTo(TA.x, TA.y + w * ch); c.lineTo(TA.x + TA.w, TA.y + w * ch); c.stroke(); }
-      text(c, 'STARTS WHEN THE PILE STOPS: CODEX PLACES EVERY IDEA ON TWO FIXED AXES', TA.x + TA.w / 2, TA.y + TA.h / 2, BP.cond(22), BP.dim, 'center');
+      text(c, 'Starts when the pile stops', TA.x + TA.w / 2, TA.y + TA.h / 2, BP.cond(22), BP.dim, 'center');
       return;
     }
     const ph = S.post, key = ph.key;
     const e = key === 'coarsen' ? easeIO(ph.p) : ['table', 'extend', 'arms', 'verdict', 'result', 'gallery'].includes(key) ? 1 : 0;
     c.strokeStyle = BP.line; c.lineWidth = 1.6; c.strokeRect(G.x, G.y, G.w, G.h);
-    text(c, '3 · THE GRID', G.x + 14, G.y + 26, BP.cond(24), BP.line);
-    text(c, 'CODEX PLACES EVERY IDEA ON TWO AXES FIXED IN ADVANCE', G.x + 290, G.y + 26, BP.mono(12), BP.dim);
+    text(c, 'The grid', G.x + 14, G.y + 26, BP.cond(24), BP.line);
+    text(c, 'Codex places every idea by how it works × what kind of thing it is', G.x + 140, G.y + 26, BP.mono(12), BP.dim);
     const A = D.after, extN = A && A.dr ? Math.max(0, A.dr.ideas - A.pileEnd) : 0;
     const extF = key === 'extend' ? (extN + FLY) * ph.p : ['arms', 'verdict', 'result', 'gallery'].includes(key) ? extN + FLY : 0, extShown = Math.min(extN, Math.floor(extF));
-    const status = { extend: `MORE PILING BEFORE THE ARMS STARTED (THIS RUN ONLY), FILED STRAIGHT ONTO THE GRID: +${extShown} OF ${extN} IDEAS`, arms: 'THE GRID WHEN THE ARMS START', verdict: 'THE GRID WHEN THE ARMS START', result: 'THE GRID WHEN THE ARMS START', discover: 'READING THE IDEAS IN BATCHES OF 60 · LISTING THE VALUES ON EACH AXIS', file: `FILING ${MS.onTable} IDEAS AND ${M.products.length} REAL PRODUCTS ON BOTH AXES`, split: 'CATCH-ALL: DOES ANY CELL HIDE DIFFERENT FAMILIES? (REPORTED ONLY)', coarsen: `COARSENING: ${M.how.length} × ${M.what.length} VALUES TO ${M.level.replace('x', ' × ')}`, table: `THE GRID THE RUN GOES ON WITH: ${M.level.replace('x', ' × ')}` }[key] || '';
+    const status = { extend: `More piling: +${extShown} of ${extN} ideas`, arms: 'The grid when the arms start', verdict: 'The grid when the arms start', result: 'The grid when the arms start', discover: 'Listing the values on each axis', file: `Placing ${MS.onTable} ideas and ${M.products.length} real products`, split: `Placing ${MS.onTable} ideas and ${M.products.length} real products`, coarsen: `Merging similar rows and columns: ${M.how.length} × ${M.what.length} down to ${M.level.replace('x', ' × ')}`, table: `${M.level.replace('x', ' × ')} cells` }[key] || '';
     text(c, status, G.x + G.w - 14, G.y + 50, BP.mono(13), key === 'table' ? BP.line : BP.yel, 'right');
-    lines(c, wrap('ACROSS: ' + M.axes[0].n.toUpperCase() + ' — ' + M.axes[0].d, BP.mono(11), G.w - 28, 1), G.x + 14, G.y + 64, 14, BP.mono(11), BP.dim);
-    lines(c, wrap('DOWN: ' + M.axes[1].n.toUpperCase() + ' — ' + M.axes[1].d, BP.mono(11), G.w - 28, 1), G.x + 14, G.y + 80, 14, BP.mono(11), BP.dim);
-    // the ladder and the totals
-    const lad = `LADDER  HOW ${[M.how.length, ...M.ladder[0]].join(' > ')}   WHAT ${[M.what.length, ...M.ladder[1]].join(' > ')}`;
-    text(c, lad, G.x + 14, G.y + 50, BP.mono(12), e > 0 ? BP.yel : BP.dim);
+    text(c, 'Across: how it works. Down: what kind of thing it is.', G.x + 14, G.y + 50, BP.mono(12), BP.dim);
     if (extShown) {
       // the extension's ideas, after the pile's own in each cell
       // an idea is made at extF = j and lands FLY ideas later: in the air, a green card flies from the generator (the
@@ -743,17 +753,17 @@ const blueprint = {
       }
       for (const [x, y, t, g] of flying) { const e2 = ease(t), q = lerpR({ x: src.x, y: src.y, w: 16, h: 11 }, { x, y, w: d, h: d }, e2, 60); c.fillStyle = g ? '#9be37a' : 'rgba(155,227,122,.7)'; c.fillRect(q.x, q.y, q.w, q.h); }
       const lastT = key === 'extend' && extShown > 0 && A.ext && A.ext[Math.min(extShown, A.ext.length) - 1] ? A.ext[Math.min(extShown, A.ext.length) - 1].t : '';
-      text(c, wrap(`GREEN: THE EXTENSION'S ${extShown} IDEAS${lastT ? ' · JUST MADE: ' + lastT.toUpperCase() : ''}`, BP.mono(11), 560, 1)[0] || '', G.x + G.w - 14, G.y + G.h - 10, BP.mono(11), '#9be37a', 'right');
+      text(c, wrap(`Green: ${extShown} more ideas`, BP.mono(11), 560, 1)[0] || '', G.x + G.w - 14, G.y + G.h - 10, BP.mono(11), '#9be37a', 'right');
     }
-    if (key === 'table' || (key === 'coarsen' && ph.p > .9)) text(c, `${MS.onTable} IDEAS · ${MS.filled}/${nh * nw} CELLS FILLED · ${MS.good} GOOD · ${MS.gaps} GAPS`, G.x + G.w - 14, G.y + G.h - 10, BP.mono(12), BP.line, 'right');
+    if (key === 'table' || (key === 'coarsen' && ph.p > .9)) text(c, `${MS.filled} of ${nh * nw} cells filled · ${MS.gaps} gaps`, G.x + G.w - 14, G.y + G.h - 10, BP.mono(12), BP.line, 'right');
     // fine phase: how many values found so far
     if (key === 'discover') {
-      const q = 1 - Math.pow(1 - ph.p, 2), nH = Math.round(q * M.how.length), nW = Math.round(q * M.what.length);
+      const nH = M.how.length, nW = M.what.length;
       c.strokeStyle = BP.dim; c.lineWidth = 1;
       for (let k = 0; k < nH; k++) { const x = TA.x + (k + .5) * TA.w / M.how.length; c.beginPath(); c.moveTo(x, TA.y - 8); c.lineTo(x, TA.y - 2); c.stroke(); }
       for (let k = 0; k < nW; k++) { const y = TA.y + (k + .5) * TA.h / M.what.length; c.beginPath(); c.moveTo(TA.x - 8, y); c.lineTo(TA.x - 2, y); c.stroke(); }
-      text(c, `${nH} VALUES FOR HOW IT WORKS`, TA.x + TA.w / 2, TA.y + TA.h / 2 - 22, BP.cond(30), BP.yel, 'center');
-      text(c, `${nW} VALUES FOR WHAT KIND OF THING IT IS`, TA.x + TA.w / 2, TA.y + TA.h / 2 + 22, BP.cond(30), BP.line, 'center');
+      text(c, `${nH} ways it works`, TA.x + TA.w / 2, TA.y + TA.h / 2 - 22, BP.cond(30), BP.yel, 'center');
+      text(c, `${nW} kinds of thing`, TA.x + TA.w / 2, TA.y + TA.h / 2 + 22, BP.cond(30), BP.line, 'center');
       return;
     }
     // the table frame: fine bands, closing up into cells
@@ -775,17 +785,17 @@ const blueprint = {
         else if (!xs.length && !MS.prods.has(k)) { c.globalAlpha = a; c.strokeStyle = 'rgba(220,233,248,.3)'; c.setLineDash([2, 3]); c.strokeRect(x + 3.5, y + 3.5, cw - 7, ch - 7); c.setLineDash([]); c.globalAlpha = 1; }
         if (xs.length && a > .5) text(c, String(xs.length), x + cw - 4, y + 10, BP.mono(9), good ? BP.yel : BP.dim, 'right');
         // a real product here: a solid coral tag along the cell's foot saying how many
-        if (MS.prods.has(k) && e >= 1) { const n = MS.prods.get(k).length; tags.push([x + 3, y + ch - 14, cw - 6, n === 1 ? '1 REAL PRODUCT' : `${n} REAL PRODUCTS`, n + ' REAL']); }
+        if (MS.prods.has(k) && e >= 1) { const n = MS.prods.get(k).length; tags.push([x + 3, y + ch - 14, cw - 6, n === 1 ? '1 product' : `${n} products`, String(n)]); }
         gridHits.push([k, MR({ x, y, w: cw, h: ch })]);
       }
       // the axes' group names
       c.globalAlpha = a;
-      for (let h = 1; h <= nh; h++) { const x = TA.x + (h - 1) * cw; lines(c, wrap(M.hg[h - 1].n.toUpperCase(), BP.mono(9), cw - 6, 4), x + 3, TA.y - 44, 10, BP.mono(9), BP.line); }
-      for (let w = 1; w <= nw; w++) { const y = TA.y + (w - 1) * ch; lines(c, wrap(M.wg[w - 1].n.toUpperCase(), BP.mono(10), 196, 3), G.x + 12, y + 6, 12, BP.mono(10), BP.line); }
+      for (let h = 1; h <= nh; h++) { const x = TA.x + (h - 1) * cw; lines(c, wrap(M.hg[h - 1].n, BP.mono(9), cw - 6, 4), x + 3, TA.y - 44, 10, BP.mono(9), BP.line); }
+      for (let w = 1; w <= nw; w++) { const y = TA.y + (w - 1) * ch; lines(c, wrap(M.wg[w - 1].n, BP.mono(10), 196, 3), G.x + 12, y + 6, 12, BP.mono(10), BP.line); }
       c.globalAlpha = 1;
     } else {
-      text(c, `${M.how.length} VALUES ACROSS`, TA.x, TA.y - 10, BP.mono(11), BP.dim);
-      text(c, `${M.what.length} VALUES DOWN`, G.x + 14, TA.y + 12, BP.mono(11), BP.dim);
+      text(c, `${M.how.length} ways it works`, TA.x, TA.y - 10, BP.mono(11), BP.dim);
+      text(c, `${M.what.length} kinds of thing`, G.x + 14, TA.y + 12, BP.mono(11), BP.dim);
     }
     // real products: hollow cells
     M.products.forEach(([h, w], j) => {
@@ -806,11 +816,10 @@ const blueprint = {
     }
     tags.forEach(t => prodTag(c, ...t));
     const lx = G.x + 14, ly = G.y + G.h - 18;
-    c.fillStyle = BP.yel; c.fillRect(lx, ly, 7, 7); text(c, 'GOOD IDEA', lx + 12, ly + 7, BP.mono(11), BP.dim);
-    c.fillStyle = 'rgba(220,233,248,.45)'; c.fillRect(lx + 100, ly, 7, 7); text(c, 'OTHER IDEA', lx + 112, ly + 7, BP.mono(11), BP.dim);
-    if (e < 1) { c.fillStyle = '#ff9d7a'; c.fillRect(lx + 210, ly, 7, 7); text(c, 'REAL PRODUCT (STEP 0)', lx + 222, ly + 7, BP.mono(11), BP.dim); }
-    else { prodTag(c, lx + 210, ly - 3, 40, '2 REAL', '2 REAL'); text(c, 'REAL PRODUCTS (STEP 0) IN THE CELL', lx + 256, ly + 7, BP.mono(11), BP.dim); }
-    if (e > .6) { const gx = lx + (e < 1 ? 380 : 500); c.strokeStyle = BP.yel; c.strokeRect(gx + .5, ly - 1.5, 12, 9); text(c, 'CELL WITH A GOOD IDEA', gx + 18, ly + 7, BP.mono(11), BP.dim); }
+    c.fillStyle = BP.yel; c.fillRect(lx, ly, 7, 7); text(c, 'good idea', lx + 12, ly + 7, BP.mono(11), BP.dim);
+    c.fillStyle = 'rgba(220,233,248,.45)'; c.fillRect(lx + 100, ly, 7, 7); text(c, 'other idea', lx + 112, ly + 7, BP.mono(11), BP.dim);
+    if (e < 1) { c.fillStyle = '#ff9d7a'; c.fillRect(lx + 210, ly, 7, 7); text(c, 'real product', lx + 222, ly + 7, BP.mono(11), BP.dim); }
+    else { prodTag(c, lx + 210, ly - 3, 70, '2 products', '2'); text(c, 'real products in the cell', lx + 286, ly + 7, BP.mono(11), BP.dim); }
   },
   flightP(i, p) { return clamp((p - i / N * .7) / .3); },
   gridFlight(c, S) {
@@ -830,24 +839,23 @@ const blueprint = {
     if (!S.done || !S.post || S.post.j < postSeg().findIndex(q => q.key === 'arms')) {
       // peeked at before diminishing returns: nothing to show yet
       c.strokeStyle = BP.line; c.lineWidth = 1.6; c.strokeRect(G.x, G.y, G.w, G.h);
-      text(c, '4 · AFTER THE STOP', G.x + 14, G.y + 26, BP.cond(24), BP.line);
-      text(c, 'STARTS AFTER THE STOP', G.x + G.w / 2, G.y + G.h / 2, BP.cond(28), BP.dim, 'center'); return;
+      text(c, 'The arms', G.x + 14, G.y + 26, BP.cond(24), BP.line);
+      text(c, 'Starts after the stop', G.x + G.w / 2, G.y + G.h / 2, BP.cond(28), BP.dim, 'center'); return;
     }
     c.strokeStyle = BP.line; c.lineWidth = 1.6; c.strokeRect(G.x, G.y, G.w, G.h);
-    text(c, '4 · AFTER THE STOP', G.x + 14, G.y + 26, BP.cond(24), BP.line);
-    text(c, `${AF.arms.length === 4 ? 'FOUR' : 'THREE'} ARMS, THE SAME ${Math.round(A.budget / 1000)}K CLAUDE TOKENS EACH, FROM THE SAME GRID`, G.x + 330, G.y + 26, BP.mono(12), BP.dim);
-    text(c, { arms: 'GENERATING: EACH ARM UP TO THE SAME TOKENS', verdict: `CODEX JUDGES ALL ${AF.arms.length === 4 ? 'FOUR' : 'THREE'} ARMS AGAIN, TOGETHER AND SHUFFLED`, result: 'NEW GOOD CELLS: A GOOD IDEA IN A CELL THAT HAD NONE WHEN THE ARMS STARTED' }[key], G.x + G.w - 14, G.y + 50, BP.mono(12), BP.yel, 'right');
+    text(c, 'The arms', G.x + 14, G.y + 26, BP.cond(24), BP.line);
+    text(c, `${AF.arms.length === 4 ? 'Four' : 'Three'} ways to keep going after the stop, each with the same Claude budget`, G.x + 140, G.y + 26, BP.mono(12), BP.dim);
+    text(c, { arms: 'Proposing', verdict: 'Codex judges all their ideas together, not knowing which arm made which', result: 'Yellow: a cell with its first good idea' }[key], G.x + G.w - 14, G.y + 50, BP.mono(12), BP.yel, 'right');
     // one stop (20 Nov): no good-cells curve with its own stopping window here; the families chart holds the stop.
-    if (A.dr.ideas > A.pileEnd) text(c, `IN THIS RUN THE ARMS STARTED AFTER ${(A.dr.ideas - A.pileEnd).toLocaleString('en-US')} MORE IDEAS OF PLAIN PILING (IDEA ${A.dr.ideas.toLocaleString('en-US')}); THE GRIDS SHOW WHAT THEY SAW`, G.x + 14, G.y + 80, BP.mono(11), BP.dim);
     // three tables
     const nh = M.hg.length, nw = M.wg.length, nA = AF.arms.length, colW = (G.w - 28 - 16 * (nA - 1)) / nA, TW = colW, TH = 290;
-    const sub = { gap: 'CLAUDE AIMS EACH DESIGN AT AN EMPTY CELL', map: 'THE PILE\'S PROMPT, SHOWN THE COVERED CELLS', fam: 'THE PILE\'S PROMPT, SHOWN THE FAMILIES REACHED', pile: 'THE SAME PILE, CONTINUED' };
+    const sub = { gap: 'aim at a gap in the grid', map: 'see the cells already taken; go outside them', fam: 'see the families found so far; make none of them', pile: 'the same prompt, nothing added' };
     AF.arms.forEach((R4, j) => {
       const x0 = G.x + 14 + j * (colW + 16), y0 = G.y + 224, cw = TW / nh, ch = TH / nw, isBase = R4.arm === 'pile';
-      text(c, ARM[R4.arm].toUpperCase(), x0, G.y + 196, BP.cond(20), isBase ? BP.dim : BP.line);
+      text(c, ARM[R4.arm], x0, G.y + 196, BP.cond(20), isBase ? BP.dim : BP.line);
       text(c, sub[R4.arm], x0, G.y + 213, BP.mono(10), BP.dim);
       c.strokeStyle = isBase ? 'rgba(220,233,248,.3)' : 'rgba(220,233,248,.55)'; c.lineWidth = 1; c.strokeRect(x0, y0, TW, TH);
-      if (!R4.xs) { text(c, 'NOT RUN FOR THIS BRIEF', x0 + TW / 2, y0 + TH / 2, BP.cond(18), BP.dim, 'center', 'middle'); return; }
+      if (!R4.xs) { text(c, 'Not run for this brief', x0 + TW / 2, y0 + TH / 2, BP.cond(18), BP.dim, 'center', 'middle'); return; }
       // the table at diminishing returns
       for (let h = 1; h <= nh; h++) for (let w = 1; w <= nw; w++) {
         const k = h + '.' + w, x = x0 + (h - 1) * cw, y = y0 + (w - 1) * ch;
@@ -865,7 +873,6 @@ const blueprint = {
       // to its cell
       const len = R4.xs.length, nf = key === 'arms' ? gen * (len + FLY) : len + FLY, n = Math.min(len, Math.floor(nf));
       const dd = Math.max(1.6, Math.min(4, Math.sqrt(cw * ch / (R4.maxSlot + 1)) * .8)), cols = Math.max(1, Math.floor((cw - 2) / dd)), src = { x: x0 + TW - 26, y: G.y + 200, w: 18, h: 12 };
-      if (key === 'arms') { c.strokeStyle = n < len ? BP.yel : BP.dim; c.lineWidth = 1; c.strokeRect(src.x - 6, src.y - 6, 30, 22); text(c, 'GEN', src.x + 9, src.y + 9, BP.mono(9), n < len ? BP.yel : BP.dim, 'center'); }
       for (let q = 0; q < n; q++) {
         const x = R4.xs[q], [h, w] = x.l, t = clamp((nf - q) / FLY);
         const sl = R4.slots[q], px = h && w ? x0 + (h - 1) * cw + 1 + (sl % cols) * dd : x0 + TW + 4, py = h && w ? y0 + (w - 1) * ch + 1 + Math.floor(sl / cols) * dd : y0 + TH - 10;
@@ -876,25 +883,23 @@ const blueprint = {
       }
       // score
       const sy = y0 + TH + 26, done = judged >= 1;
-      text(c, `${n} IDEAS${done ? ` · ${R4.good} GOOD (${Math.round(100 * R4.good / Math.max(1, R4.xs.length))}%)` : ''}${R4.arm === 'gap' && done ? ` · ${R4.hits} ${nA > 3 ? "ON TARGET" : "LANDED WHERE AIMED"}` : ''}`, x0, sy, BP.mono(11), key === 'arms' && n < len ? BP.yel : BP.dim);
-      if (key === 'arms' && n > 0) { lines(c, wrap('JUST MADE: ' + R4.xs[n - 1].t.toUpperCase(), BP.mono(11), TW, 2), x0, sy + 10, 13, BP.mono(11), BP.line); return; }
+      text(c, `${n} ideas${done ? ` · ${R4.good} good` : ''}`, x0, sy, BP.mono(11), key === 'arms' && n < len ? BP.yel : BP.dim);
+      if (key === 'arms' && n > 0) { lines(c, wrap(R4.xs[n - 1].t, BP.mono(11), TW, 2), x0, sy + 10, 13, BP.mono(11), BP.line); return; }
       const nc = judged > 0 ? [...R4.newCells].filter(([, ys]) => judged >= Math.min(...ys.map(q => R4.xs.indexOf(q))) / R4.xs.length).length : 0;
-      text(c, judged > 0 ? String(nc) : '?', x0, sy + 40, BP.cond(40), nc ? BP.yel : BP.dim);
-      text(c, 'NEW GOOD CELLS', x0 + 34 + (nc > 9 ? 18 : 0), sy + 26, BP.mono(12), nc ? BP.yel : BP.dim);
-      if (done) text(c, `${R4.different.size} OF A DIFFERENT FAMILY · ${R4.offT} OFF THE GRID`, x0 + 34 + (nc > 9 ? 18 : 0), sy + 41, BP.mono(10), BP.dim);
+      text(c, judged > 0 ? String(nc) : '–', x0, sy + 40, BP.cond(40), nc ? BP.yel : BP.dim);
+      text(c, 'cells with their first good idea', x0 + 34 + (nc > 9 ? 18 : 0), sy + 30, BP.mono(12), nc ? BP.yel : BP.dim);
       // the new good cells, readable
       if (judged > 0) {
         let y = sy + 64; const items = [...R4.newCells].filter(([, ys]) => judged >= Math.min(...ys.map(q => R4.xs.indexOf(q))) / R4.xs.length);
         items.slice(0, 5).forEach(([k, ys]) => {
-          lines(c, wrap(cellName(k).toUpperCase(), BP.mono(10), TW, 1), x0, y - 9, 12, BP.mono(10), BP.yel);
+          lines(c, wrap(cellName(k), BP.mono(10), TW, 1), x0, y - 9, 12, BP.mono(10), BP.yel);
           lines(c, wrap(ys.map(q => q.t).join('; '), BP.mono(11), TW, 1), x0, y + 4, 13, BP.mono(11), BP.line);
           afterHits.push([R4.arm + '|' + k, MR({ x: x0, y: y - 10, w: TW, h: 28 })]);
           y += 32;
         });
-        if (items.length > 5) text(c, `+ ${items.length - 5} MORE (HOVER THE YELLOW CELLS)`, x0, y + 2, BP.mono(10), BP.dim);
+        if (items.length > 5) text(c, `and ${items.length - 5} more`, x0, y + 2, BP.mono(10), BP.dim);
       }
     });
-    if (!A.rejudged) text(c, 'THIS RUN HAS NO JOINT RE-JUDGING OF ALL THREE ARMS; VERDICTS ARE FROM THE GAP-FILLING COMPARISON', G.x + 14, G.y + G.h - 10, BP.mono(10), BP.dim);
   },
   // step 0: before any ideas, the research step's searches (where the session logged them) and the real products it
   // kept, as tiles: title, site, what kind where the site settles it, and a summary as room allows. Tiles compact for
@@ -904,14 +909,13 @@ const blueprint = {
     const p = resP(S.t !== undefined ? S.t : tau), shownQ = nq ? Math.min(nq, Math.floor(p / .5 * nq + 1e-9)) : 0;
     const showAt = j => .12 + .7 * j / Math.max(1, n), shownN = items.filter((x, j) => p >= showAt(j)).length;
     c.strokeStyle = BP.line; c.lineWidth = 1.6; c.strokeRect(G.x, G.y, G.w, G.h);
-    text(c, '0 · RESEARCH', G.x + 14, G.y + 26, BP.cond(24), BP.line);
-    text(c, 'BEFORE ANY IDEAS, THE MACHINE LOOKS FOR WHAT ALREADY EXISTS', G.x + 170, G.y + 26, BP.mono(12), BP.dim);
-    text(c, p < 1 ? `SEARCHING${nq ? ` · ${shownQ} OF ${nq} SEARCHES` : ''} · ${shownN} KEPT` : `${n} REAL PRODUCTS KEPT${nq ? ` FROM ${nq} SEARCHES` : ''}`, G.x + G.w - 14, G.y + 50, BP.mono(12), BP.yel, 'right');
-    text(c, 'BRIEF: ' + (wrap('"' + D.brief + '"', BP.mono(11), G.w - 380, 1)[0] || ''), G.x + 14, G.y + 50, BP.mono(11), BP.dim);
+    text(c, 'Research', G.x + 14, G.y + 26, BP.cond(24), BP.line);
+    text(c, 'Before any ideas: what already exists', G.x + 140, G.y + 26, BP.mono(12), BP.dim);
+    text(c, p < 1 ? `Searching · ${shownN} kept` : `${n} real products${nq ? ` from ${nq} searches` : ''}`, G.x + G.w - 14, G.y + 50, BP.mono(12), BP.yel, 'right');
     // the searches, as they ran
     let x0 = G.x + 14;
     if (nq) {
-      const qw = 262; text(c, 'SEARCHES', x0, G.y + 80, BP.mono(11), BP.dim);
+      const qw = 262; text(c, 'Searches', x0, G.y + 80, BP.mono(11), BP.dim);
       let y = G.y + 92;
       qs.forEach((q, j) => { if (j >= shownQ || y > G.y + G.h - 40) return; const ls = wrap(q, BP.mono(11), qw - 14, 2);
         c.fillStyle = BP.yel; c.fillRect(x0, y + 3, 5, 5); lines(c, ls, x0 + 12, y, 13, BP.mono(11), j === shownQ - 1 && p < .5 ? BP.yel : BP.line); y += ls.length * 13 + 7; });
@@ -944,7 +948,7 @@ const blueprint = {
       c.globalAlpha = 1;
       const sr = MR(r); this._resRects[j] = sr; resHits.push([j, sr]);
     });
-    if (p > .85) text(c, 'NEXT: THE JUDGE CHECKS EVERY IDEA AGAINST THESE (STEP 1), AND THEY GO ON THE GRID TOO (STEP 3)', G.x + G.w / 2, G.y + G.h - 12, BP.mono(12), BP.yel, 'center');
+    if (p > .85) text(c, 'The judge checks every idea against these', G.x + G.w / 2, G.y + G.h - 12, BP.mono(12), BP.yel, 'center');
   },
   // the products leave for the judge's shelf (where view 1's desk will show them) as step 0 ends
   researchFlight(c, S) {
@@ -966,8 +970,8 @@ const blueprint = {
     const st0 = F.map(g => galStatus(g, 0)), drawn = st0.filter(x => x !== 'none').length, flagged = st0.filter(x => x === 'flagged').length;
     galHits = [];
     c.strokeStyle = BP.line; c.lineWidth = 1.6; c.strokeRect(G.x, G.y, G.w, G.h);
-    text(c, '5 · THE GOOD FAMILIES', G.x + 14, G.y + 26, BP.cond(24), BP.line);
-    text(c, 'NEW AFTER THE STOP FIRST, THEN THE PILE\'S FAMILIES · SCROLL FOR MORE · CLICK A FAMILY TO SEE IT IN DETAIL', G.x + 250, G.y + 26, BP.mono(12), BP.dim);
+    text(c, 'Final families', G.x + 14, G.y + 26, BP.cond(24), BP.line);
+    text(c, 'One last sort of everything: the pile and all four arms. Click a family to open it.', G.x + 190, G.y + 26, BP.mono(12), BP.dim);
     const FA = D.finalAll;
     let top = 64;
     if (FA) {
@@ -975,7 +979,7 @@ const blueprint = {
       // row under it (a swatch, the name and the count each; the arms' segments can be slivers beside a big pile)
       const tot = {}; GAL_SRC.forEach(s => tot[s] = F.reduce((a, g) => a + (galSrc(g)[s] || 0), 0));
       const all = GAL_SRC.reduce((a, s) => a + tot[s], 0), segs = GAL_SRC.filter(s => tot[s]);
-      const right = `${all} GOOD IDEAS · ${FA.n} FAMILIES IN THE FINAL SORT · NULL CHECK ${FA.nullN}`;
+      const right = `${all} good ideas`;
       c.font = BP.mono(11); const rw = c.measureText(right).width;
       const bx = G.x + 14, bw = G.w - 28 - rw - 24, gap2 = 2, unit = (bw - gap2 * (segs.length - 1)) / Math.max(1, all), by = G.y + 38;
       let x = bx, lx = bx;
@@ -985,7 +989,7 @@ const blueprint = {
         else { c.fillStyle = GAL_COL[s]; c.fillRect(x, by, w, 14); }
         x += w + gap2;
         const lab = `${GAL_SRC_NAME[s]} ${tot[s]}`;
-        galDot(c, s, lx, by + 21, 10); text(c, lab, lx + 15, by + 30, BP.mono(11), BP.line); c.font = BP.mono(11); lx += 15 + c.measureText(lab).width + 22;
+        galDot(c, s, lx, by + 21, 10); text(c, lab, lx + 15, by + 30, BP.mono(11), BP.line); c.font = BP.mono(11); lx += 15 + c.measureText(sc(lab)).width + 22;
       });
       text(c, right, G.x + G.w - 14, by + 12, BP.mono(11), BP.dim, 'right');
       top = 80;
@@ -1008,14 +1012,14 @@ const blueprint = {
       y += Math.ceil(idx.length / cols) * (th + gap) + 8;
     };
     const idxNew = [], idxOld = []; F.forEach((g, j) => (g.isNew ? idxNew : idxOld).push(j));
-    place(`NEW AFTER THE STOP · ${idxNew.length}`, 'NO GOOD IDEA FROM THE PILE: EVERY ONE CAME FROM AN ARM', idxNew);
-    place(`THE PILE'S FAMILIES · ${idxOld.length}`, FA ? 'GREY = GOOD IDEAS FROM THE PILE · COLOUR = WHAT THE ARMS ADDED TO THE SAME FAMILY' : 'MOST GOOD IDEAS FIRST', idxOld);
+    place(`New after the stop · ${idxNew.length}`, 'the pile never found these: every good idea came from an arm', idxNew);
+    place(`The pile's families · ${idxOld.length}`, '', idxOld);
     const total = y, maxScroll = Math.max(0, total - A.h); galScroll = clamp(galScroll, 0, maxScroll); galMaxScroll = maxScroll;
     const sy = A.y - galScroll;
     c.save(); c.beginPath(); c.rect(A.x - 2, A.y, A.w + 4, A.h); c.clip();
     for (const b of bands) {
       const by = sy + b.y; if (by + bandH < A.y || by > A.y + A.h) continue;
-      text(c, b.title, A.x, by + 20, BP.cond(18), BP.line); c.font = BP.cond(18); text(c, b.note, A.x + c.measureText(b.title).width + 14, by + 19, BP.mono(11), BP.dim);
+      text(c, b.title, A.x, by + 20, BP.cond(18), BP.line); c.font = BP.cond(18); text(c, b.note, A.x + c.measureText(sc(b.title)).width + 14, by + 19, BP.mono(11), BP.dim);
       c.strokeStyle = BP.dim; c.lineWidth = 1; c.beginPath(); c.moveTo(A.x, by + bandH - 4.5); c.lineTo(A.x + A.w, by + bandH - 4.5); c.stroke();
     }
     // arriving at step 5 in playback, the families come in one after another during the hold, in band order
@@ -1030,9 +1034,9 @@ const blueprint = {
       if (vh > 4) galHits.push(['fam:' + it.j, MR({ x, y: vy, w: tw, h: vh })]);
       c.fillStyle = over ? 'rgba(255,212,71,.06)' : g.isNew ? 'rgba(220,233,248,.09)' : 'rgba(220,233,248,.05)'; c.fillRect(x, ty, tw, th);
       c.strokeStyle = over ? BP.yel : g.isNew ? BP.line : BP.dim; c.lineWidth = over || g.isNew ? 1.6 : 1; c.strokeRect(x + .5, ty + .5, tw - 1, th - 1);
-      const cnt = `${g.nGood || nm} GOOD`, cf = BP.mono(11); c.font = cf; const cw = c.measureText(cnt).width, nf = BP.cond(16);
+      const cnt = `${g.nGood || nm} good`, cf = BP.mono(11); c.font = cf; const cw = c.measureText(cnt).width, nf = BP.cond(16);
       // the name on up to two lines, the first one beside the count
-      const nl = wrap(g.name.toUpperCase(), nf, tw - 22 - cw, 2); nl.forEach((t, q) => text(c, t, x + 8, ty + 19 + q * 17, nf, over ? BP.yel : BP.line));
+      const nl = wrap(g.name, nf, tw - 22 - cw, 2); nl.forEach((t, q) => text(c, t, x + 8, ty + 19 + q * 17, nf, over ? BP.yel : BP.line));
       text(c, cnt, x + tw - 8, ty + 18, cf, BP.yel, 'right');
       // the family's best idea's picture
       const fr = { x: x + 8, y: ty + head, w: pw, h: ph }, st = galStatus(g, 0), im = picReady(g.pics && g.pics[0]);
@@ -1045,7 +1049,7 @@ const blueprint = {
       } else {
         c.strokeStyle = BP.dim; c.lineWidth = 1; c.setLineDash([5, 4]); c.strokeRect(fr.x + .5, fr.y + .5, fr.w - 1, fr.h - 1); c.setLineDash([]);
         c.strokeStyle = 'rgba(220,233,248,.12)'; c.beginPath(); c.moveTo(fr.x, fr.y); c.lineTo(fr.x + fr.w, fr.y + fr.h); c.moveTo(fr.x + fr.w, fr.y); c.lineTo(fr.x, fr.y + fr.h); c.stroke();
-        text(c, g.pics && g.pics[0] ? 'LOADING' : 'NO PICTURE', fr.x + fr.w / 2, fr.y + fr.h / 2 + 4, BP.mono(11), BP.dim, 'center');
+        text(c, g.pics && g.pics[0] ? 'Loading' : 'No picture yet', fr.x + fr.w / 2, fr.y + fr.h / 2 + 4, BP.mono(11), BP.dim, 'center');
       }
       // the best idea's title, and how many more the detail holds
       const tf = BP.mono(11), more2 = nm > 1 ? `+${nm - 1}` : '';
@@ -1060,11 +1064,11 @@ const blueprint = {
       // what the dots add up to
       const arms = GAL_ARMS.reduce((a, s) => a + (src[s] || 0), 0), ly = ty + th - 8;
       if (g.isNew) { // the arms' names, or just how many when they don't fit (the dots say which)
-        const ga = g.arms || []; let t1 = 'NEW · ' + ga.map(a => ARM_NAME[a]).join(' + '); c.font = BP.mono(10);
-        if (c.measureText(t1).width > tw - 16) t1 = `NEW · ${ga.length} ARMS`;
+        const ga = g.arms || []; let t1 = ga.map(a => ARM_NAME[a]).join(' + '); c.font = BP.mono(10);
+        if (c.measureText(t1).width > tw - 16) t1 = `${ga.length} arms`;
         text(c, t1, x + 8, ly, BP.mono(10), BP.line);
       }
-      else { const t1 = `${src.b || 0} FROM THE PILE`; text(c, t1, x + 8, ly, BP.mono(10), BP.dim); if (arms) { c.font = BP.mono(10); text(c, ` · +${arms} FROM THE ARMS`, x + 8 + c.measureText(t1).width, ly, BP.mono(10), BP.line); } }
+      else { const t1 = `${src.b || 0} from the pile`; text(c, t1, x + 8, ly, BP.mono(10), BP.dim); if (arms) { c.font = BP.mono(10); text(c, ` · +${arms} from the arms`, x + 8 + c.measureText(t1).width, ly, BP.mono(10), BP.line); } }
     });
     c.restore();
     // the scrollbar, when the bands are taller than the panel
@@ -1084,7 +1088,7 @@ const blueprint = {
   },
   focusTag(c, r, over) {
     if (over) { c.strokeStyle = BP.yel; c.lineWidth = 1.5; c.setLineDash([5, 4]); c.strokeRect(r.x + 8, r.y + 4, r.w - 16, r.h - 8); c.setLineDash([]); }
-    const t = 'CLICK TO FOCUS ON FAMILIES', w = 230, x = r.x + r.w - 20 - w, y = r.y + 222;
+    const t = 'Click to focus on families', w = 230, x = r.x + r.w - 20 - w, y = r.y + 222;
     c.fillStyle = over ? BP.yel : 'rgba(255,212,71,.14)'; c.fillRect(x, y, w, 18);
     text(c, t, x + w / 2, y + 13, BP.mono(11), over ? BP.bg : BP.yel, 'center');
   },
@@ -1096,7 +1100,7 @@ const blueprint = {
   miniFrame(c, p, r, label) {
     c.fillStyle = 'rgba(15,61,110,.55)'; c.fillRect(r.x - 6, r.y - 6, r.w + 12, r.h + 12);
     c.strokeStyle = BP.yel; c.lineWidth = 1; c.setLineDash([4, 3]); c.strokeRect(r.x - 6, r.y - 6, r.w + 12, r.h + 12); c.setLineDash([]);
-    text(c, label + (r.w < 260 ? '' : '  ·  CLICK TO ENLARGE'), r.x - 6, r.y - 12, BP.mono(11), BP.yel);
+    text(c, label, r.x - 6, r.y - 12, BP.mono(11), BP.yel);
   },
   hp: { x: 830, y: 120, w: 726, h: 270 },
   FB: { x: 830, y: 430, w: 726, h: 236 },
@@ -1110,9 +1114,7 @@ const blueprint = {
     if (!this._bg) {
       const o = document.createElement('canvas'); o.width = W; o.height = H; const g = o.getContext('2d');
       g.fillStyle = BP.bg; g.fillRect(0, 0, W, H);
-      for (let x = 0; x <= W; x += 20) { g.strokeStyle = x % 100 ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.12)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + .5, 0); g.lineTo(x + .5, H); g.stroke(); }
-      for (let y = 0; y <= H; y += 20) { g.strokeStyle = y % 100 ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.12)'; g.beginPath(); g.moveTo(0, y + .5); g.lineTo(W, y + .5); g.stroke(); }
-      g.strokeStyle = BP.line; g.lineWidth = 2; g.strokeRect(14, 14, W - 28, H - 28); g.lineWidth = 1; g.strokeRect(20, 20, W - 40, H - 40);
+      g.strokeStyle = 'rgba(220,233,248,.4)'; g.lineWidth = 1; g.strokeRect(14.5, 14.5, W - 29, H - 29);
       this._bg = o;
     }
     c.drawImage(this._bg, 0, 0);
@@ -1125,8 +1127,8 @@ const blueprint = {
     c.strokeStyle = BP.line; c.lineWidth = 2;
     const hopper = (x0, x1) => { c.beginPath(); c.moveTo(x0, top - 12); c.lineTo(x0, A.y + A.h + 4); c.lineTo(x1, A.y + A.h + 4); c.lineTo(x1, top - 12); c.stroke(); };
     hopper(A.x - 6, gx1); hopper(bx0, A.x + A.w + 6);
-    text(c, `PILE · GOOD ${S.gp}`, A.x - 6, top - 20, BP.cond(20), BP.yel);
-    text(c, `PILE · BAD ${S.bp}`, bx0, top - 20, BP.cond(20), BP.line);
+    text(c, `Good ${S.gp}`, A.x - 6, top - 20, BP.cond(20), BP.yel);
+    text(c, `Not good ${S.bp}`, bx0, top - 20, BP.cond(20), BP.line);
   },
   famPanel(c, S) {
     const st = FS, ST = D.settings || {}, rule = D.rule;
@@ -1134,12 +1136,11 @@ const blueprint = {
     const B = this.FB, active = !!st.cur;
     famHits = [];
     c.strokeStyle = BP.line; c.lineWidth = 1.6; c.strokeRect(B.x, B.y, B.w, B.h);
-    text(c, '2 · FAMILIES', B.x + 12, B.y + 21, BP.cond(20), BP.line);
-    text(c, 'SORTED BY CODEX UNDER ONE FIXED RULE', B.x + 124, B.y + 21, BP.mono(11), BP.dim);
+    text(c, 'Families', B.x + 12, B.y + 21, BP.cond(20), BP.line);
     text(c, sorterStatus(S, st), B.x + B.w - 12, B.y + 21, BP.mono(12), active ? BP.yel : BP.line, 'right');
     const written = rule && (st.k > 0 || (st.cur && st.cur.ph !== 'rule'));
-    text(c, `UNFILED ${st.unfN}`, B.x + B.w - 12, B.y + 38, BP.mono(11), BP.yel, 'right');
-    const rl = written ? wrap('RULE: ' + rule.rule, BP.mono(11), B.w - 130, 1)[0] : st.cur && st.cur.ph === 'rule' ? 'RULE: BEING WRITTEN NOW' : `RULE: NOT WRITTEN YET (CODEX WRITES IT ONCE, AT ${ST.firstSort || 100} IDEAS)`;
+    text(c, `${st.unfN} not sorted yet`, B.x + B.w - 12, B.y + 38, BP.mono(11), BP.yel, 'right');
+    const rl = written ? wrap('Rule: ' + rule.rule, BP.mono(11), B.w - 130, 1)[0] : st.cur && st.cur.ph === 'rule' ? 'Codex is writing the rule for what makes two families different' : `Codex writes the rule at ${ST.firstSort || 100} ideas`;
     text(c, rl, B.x + 12, B.y + 38, BP.mono(11), written ? BP.line : BP.dim);
     if (written) famHits.push([-1, MR({ x: B.x + 8, y: B.y + 27, w: B.w - 130, h: 15 })]);
     let shownF = 0, goodF = 0;
@@ -1149,16 +1150,16 @@ const blueprint = {
       wrap(full, BP.mono(12), B.w - 30, 9).forEach((l, j) => { const part = l.slice(0, Math.max(0, left)); left -= l.length + 1; if (part) text(c, part, B.x + 14, B.y + 64 + j * 15, BP.mono(12), BP.line); });
       if (st.cur.p > .85) {
         const nm = t => { const i = D.cards.findIndex(x => x.t === t); return i >= 0 ? nameOf(i) + ' ' : ''; };
-        text(c, `SAME FAMILY:  ${nm(rule.same.a)}“${rule.same.a}” + ${nm(rule.same.b)}“${rule.same.b}”`, B.x + 14, B.y + 206, BP.mono(11), BP.yel);
-        text(c, `DIFFERENT:    ${nm(rule.different.a)}“${rule.different.a}” + ${nm(rule.different.b)}“${rule.different.b}”`, B.x + 14, B.y + 222, BP.mono(11), BP.yel);
+        text(c, `Same family: ${nm(rule.same.a)}“${rule.same.a}” + ${nm(rule.same.b)}“${rule.same.b}”`, B.x + 14, B.y + 206, BP.mono(11), BP.yel);
+        text(c, `Different: ${nm(rule.different.a)}“${rule.different.a}” + ${nm(rule.different.b)}“${rule.different.b}”`, B.x + 14, B.y + 222, BP.mono(11), BP.yel);
       }
     } else if (!st.k && !st.cur) {
-      text(c, `NO FAMILIES YET · THE FIRST SORT COMES AT ${ST.firstSort || 100} IDEAS (${S.nPile} SO FAR)`, B.x + B.w / 2, B.y + 140, BP.cond(18), BP.dim, 'center', 'middle');
+      text(c, `No families yet: the first sort comes at ${ST.firstSort || 100} ideas`, B.x + B.w / 2, B.y + 140, BP.cond(18), BP.dim, 'center', 'middle');
     } else {
       // none of these
       const z = this.chip(0);
       c.setLineDash([3, 3]); c.strokeStyle = BP.line; c.lineWidth = 1; c.strokeRect(z.x + .5, z.y + .5, z.w - 1, z.h - 1); c.setLineDash([]);
-      text(c, z.w > 100 ? 'NONE OF THESE' : 'NONE', z.x + 4, z.y + 10, BP.mono(9), BP.line); text(c, String(st.none), z.x + z.w - 4, z.y + 10, BP.mono(9), BP.yel, 'right');
+      text(c, z.w > 100 ? 'Fits none' : 'None', z.x + 4, z.y + 10, BP.mono(9), BP.line); text(c, String(st.none), z.x + z.w - 4, z.y + 10, BP.mono(9), BP.yel, 'right');
       c.fillStyle = 'rgba(220,233,248,.35)'; c.fillRect(z.x + 4, z.y + z.h - 5, (z.w - 8) * Math.min(1, st.none / Math.max(1, ST.noneLimit || 20)), 2.5);
       famHits.push([0, MR(z)]);
       const nF = D.fams ? D.fams.length : 0;
@@ -1169,7 +1170,7 @@ const blueprint = {
         c.globalAlpha = a;
         c.strokeStyle = good ? BP.yel : 'rgba(220,233,248,.45)'; c.lineWidth = good ? 1.3 : 1; c.strokeRect(q.x + .5, q.y + .5, q.w - 1, q.h - 1);
         const nmW = q.w - 26;
-        text(c, (wrap(D.fams[f - 1].n.toUpperCase(), BP.mono(9), nmW, 1)[0] || ''), q.x + 4, q.y + 10, BP.mono(9), good ? BP.yel : BP.dim);
+        text(c, (wrap(D.fams[f - 1].n, BP.mono(9), nmW, 1)[0] || ''), q.x + 4, q.y + 10, BP.mono(9), good ? BP.yel : BP.dim);
         text(c, String(n), q.x + q.w - 4, q.y + 10, BP.mono(9), BP.line, 'right');
         const bw = q.w - 8;
         c.fillStyle = 'rgba(220,233,248,.35)'; c.fillRect(q.x + 4, q.y + q.h - 5, bw * n / famMax, 2.5);
@@ -1179,11 +1180,10 @@ const blueprint = {
     }
     st.shownF = shownF; st.goodF = goodF;
     // the curve: families found as ideas grow
-    const V = this.CV, x0 = V.x + 36, y0 = V.y + V.h - 24, xw = V.w - 60, yh = V.h - 50, nF = D.fams ? D.fams.length : 0, maxY = Math.max(10, Math.ceil(nF / 10) * 10);
+    const V = this.CV, x0 = V.x + 36, y0 = V.y + V.h - 24, xw = V.w - 60, yh = V.h - 50, nF = D.fams ? D.fams.length : 0, gMax = EV.length ? EV[EV.length - 1].good : 0, maxY = Math.max(10, Math.ceil(gMax / 10) * 10);
     const X = n => x0 + n / N * xw, Y = v => y0 - v / maxY * yh;
     c.strokeStyle = BP.line; c.lineWidth = 1; c.strokeRect(V.x, V.y, V.w, V.h);
-    text(c, 'FAMILIES vs IDEAS', V.x + 10, V.y + 18, BP.cond(18), BP.line);
-    text(c, '— ALL FAMILIES', V.x + V.w - 190, V.y + 18, BP.mono(11), BP.line); text(c, '— GOOD FAMILIES', V.x + V.w - 96, V.y + 18, BP.mono(11), BP.yel);
+    text(c, 'Families with a good idea, as the pile grows', V.x + 10, V.y + 18, BP.cond(18), BP.line);
     c.strokeStyle = BP.dim; c.beginPath(); c.moveTo(x0, V.y + 26); c.lineTo(x0, y0); c.lineTo(x0 + xw, y0); c.stroke();
     for (let v = 0; v <= maxY; v += maxY / 2) { text(c, String(v), x0 - 5, Y(v), BP.mono(10), BP.dim, 'right', 'middle'); if (v) { c.strokeStyle = 'rgba(220,233,248,.08)'; c.beginPath(); c.moveTo(x0, Y(v)); c.lineTo(x0 + xw, Y(v)); c.stroke(); } }
     const step = N > 2000 ? 1000 : N > 800 ? 500 : 200;
@@ -1191,24 +1191,22 @@ const blueprint = {
     if (st.k > 0) {
       const E = EV[st.k - 1], lng = E.lastNewGood, pat = ST.patience || 200, xe = X(Math.max(S.nPile, E.ideas));
       c.fillStyle = 'rgba(255,212,71,.12)'; c.fillRect(X(lng), V.y + 26, Math.max(0, Math.min(X(lng + pat), x0 + xw) - X(lng)), y0 - V.y - 26);
-      text(c, `${pat} IDEAS, NO NEW GOOD FAMILY = STOP`, Math.min(X(lng) + 3, x0 + xw - 190), y0 - 6, BP.mono(10), BP.yel);
+      text(c, `${pat} ideas with no new good family: stop`, Math.min(X(lng) + 3, x0 + xw - 190), y0 - 6, BP.mono(10), BP.yel);
       const line = (key, col) => { c.strokeStyle = col; c.lineWidth = 2; c.beginPath(); c.moveTo(X(EV[0].ideas), Y(EV[0][key])); for (let e = 1; e < st.k; e++) { c.lineTo(X(EV[e].ideas), Y(EV[e - 1][key])); c.lineTo(X(EV[e].ideas), Y(EV[e][key])); } c.lineTo(xe, Y(E[key])); c.stroke(); for (let e = 0; e < st.k; e++) { c.fillStyle = col; c.fillRect(X(EV[e].ideas) - 2, Y(EV[e][key]) - 2, 4, 4); } };
-      line('families', BP.line); line('good', BP.yel);
-      text(c, String(E.families), xe + 4, Y(E.families) - 3, BP.mono(11), BP.line);
-      text(c, String(E.good), xe + 4, Y(E.good) + 11, BP.mono(11), BP.yel);
-    } else text(c, 'FIRST POINT AT THE FIRST SORT', x0 + xw / 2, V.y + V.h / 2, BP.mono(11), BP.dim, 'center');
+      line('good', BP.yel);
+      text(c, String(E.good), xe + 4, Y(E.good) + 4, BP.mono(11), BP.yel);
+    } else text(c, 'Starts at the first sort', x0 + xw / 2, V.y + V.h / 2, BP.mono(11), BP.dim, 'center');
     c.strokeStyle = BP.dim; c.setLineDash([2, 3]); c.beginPath(); c.moveTo(X(S.nPile), V.y + 26); c.lineTo(X(S.nPile), y0); c.stroke(); c.setLineDash([]);
     // title block
     const T = this.TB;
     c.strokeStyle = BP.line; c.lineWidth = 1.5; c.strokeRect(T.x, T.y, T.w, T.h);
     c.beginPath(); c.moveTo(T.x, T.y + 28); c.lineTo(T.x + T.w, T.y + 28); c.stroke();
-    text(c, 'INVENTION MACHINE · SHEET 3', T.x + 10, T.y + 20, BP.cond(17), BP.line);
+    text(c, 'So far', T.x + 10, T.y + 20, BP.cond(17), BP.line);
     // The counts the machine had at its latest sort (the chart's, and what the stop watched), not with hindsight: ideas
     // are filed again at later sorts, so the families panel's chips, coloured by the final filing, run ahead of these.
     const lastE = st.k > 0 ? EV[st.k - 1] : null;
-    [[`ROUND ${S.done ? R : S.r + 1} / ${R}`, BP.line], [`IDEAS ${S.nPile}`, BP.line], [`GOOD IDEAS ${S.gp}`, BP.line], [`FAMILIES ${lastE ? lastE.families : 0}`, BP.line], [`GOOD FAMILIES ${lastE ? lastE.good : 0}`, BP.yel], [`T+ ${fmtT(S.realT)}`, BP.line], [`${(S.tokens / 1e6).toFixed(2)}M CLAUDE TOKENS`, BP.line]]
-      .forEach(([t, col], j) => text(c, t, T.x + 10, T.y + 48 + j * 19, BP.mono(13), col));
-    text(c, speedLabel().toUpperCase(), T.x + 10, T.y + T.h - 8, BP.mono(11), BP.dim);
+    [[`${S.nPile.toLocaleString('en-US')} ideas`, BP.line], [`${S.gp.toLocaleString('en-US')} good`, BP.line], [`${lastE ? lastE.good : 0} families with a good idea`, BP.yel]]
+      .forEach(([t, col], j) => text(c, t, T.x + 10, T.y + 52 + j * 22, BP.mono(14), col));
   },
   overlay(c, S) {
     // ghosts of the cards being filed, flying from the pile (or the none chip) to their family
@@ -1228,8 +1226,8 @@ const blueprint = {
     for (let b = 0; b < 2; b++) {
       const M = this.jm(b), B = benchState(S, b);
       c.strokeStyle = BP.line; c.lineWidth = 1.6; c.strokeRect(M.x, M.y, M.w, M.h);
-      text(c, `JDG-0${b + 1}`, M.x + 12, M.y + 21, BP.cond(20), BP.line);
-      text(c, 'ONE CODEX CALL · 16 IN', M.x + M.w - 12, M.y + 21, BP.mono(12), BP.dim, 'right');
+      text(c, `Codex judge ${b + 1}`, M.x + 12, M.y + 21, BP.cond(20), BP.line);
+      text(c, '16 ideas at a time', M.x + M.w - 12, M.y + 21, BP.mono(12), BP.dim, 'right');
       for (let j = 0; j < 16; j++) { const q = this.jcard(b * 16 + j); c.setLineDash([3, 3]); c.strokeStyle = 'rgba(220,233,248,.22)'; c.lineWidth = 1; c.strokeRect(q.x + .5, q.y + .5, q.w - 1, q.h - 1); c.setLineDash([]); }
       if (S.jPhase === 'read') { const sx = M.x + 12 + ((S.now / 800 + b * .41) % 1) * 328; c.strokeStyle = BP.yel; c.lineWidth = 1; c.beginPath(); c.moveTo(sx, M.y + 28); c.lineTo(sx, M.y + 128); c.stroke(); }
       c.strokeStyle = BP.dim; c.beginPath(); c.moveTo(M.x + 12, M.y + 131); c.lineTo(M.x + M.w - 12, M.y + 131); c.stroke();
@@ -1242,8 +1240,7 @@ const blueprint = {
         text(c, LAMP_NAMES[t], lx, ly + 26, BP.mono(10), BP.dim);
       }
       const last = B.last >= 0 && (S.jPhase === 'stamp' || S.jPhase === 'send') ? (B.good ? ' · GOOD' : ' · BAD') : '';
-      text(c, benchStatus(S, B, true).toUpperCase() + last, M.x + 196, M.y + 148, BP.mono(13), active ? BP.yel : BP.line);
-      text(c, `REF  ${D.products.length} REAL PRODUCTS`, M.x + 196, M.y + 166, BP.mono(12), BP.dim);
+      text(c, benchStatus(S, B, true) + last.toLowerCase(), M.x + 196, M.y + 148, BP.mono(13), active ? BP.yel : BP.line);
     }
   },
   judgeTop(c, S) {
@@ -1265,21 +1262,19 @@ const blueprint = {
     const fv = F ? D.cards[F.i].v : null, fb = F ? VB[F.i] : 0, age = F ? F.age : 0;
     c.fillStyle = BP.bg; c.fillRect(K.x, K.y, K.w, K.h);
     c.strokeStyle = BP.line; c.lineWidth = 1.6; c.strokeRect(K.x, K.y, K.w, K.h);
-    text(c, '1 · THE JUDGE', K.x + 12, K.y + 24, BP.cond(22), BP.yel);
-    text(c, 'CODEX · ONE CALL PER 16 CARDS · ALL FOUR QUESTIONS ANSWERED AT ONCE, NOT ONE AFTER ANOTHER', K.x + K.w - 12, K.y + 23, BP.mono(11), BP.dim, 'right');
-    text(c, `EACH CALL SEES ONLY THE BRIEF, ${nP ? `THE ${nP} REAL PRODUCTS BELOW` : 'NO PRODUCT LIST'} AND ITS 16 CARDS.${STRICT ? '  GOOD = PASSES ALL FOUR TESTS.' : ''}`, K.x + 12, K.y + 46, BP.mono(12), BP.line);
+    text(c, 'Judging', K.x + 12, K.y + 24, BP.cond(22), BP.yel);
+    text(c, `Codex sees the brief, ${nP ? `the ${nP} real products research found` : 'no product list'} and 16 ideas at a time.`, K.x + 12, K.y + 46, BP.mono(12), BP.line);
     c.strokeStyle = BP.dim; c.lineWidth = 1; c.beginPath(); c.moveTo(K.x + 12, K.y + 56.5); c.lineTo(K.x + K.w - 12, K.y + 56.5); c.stroke();
     // the rubric: each test, its scale, what passes, the answers so far and how many failed it
     const ROWS = [
-      { name: 'ASKED-FOR', rule: 'DOES IT DO WHAT THEY ASKED?', vals: ['WHOLE', 'PART', 'OFF'], at: 0, pass: [1, 1, 0], mine: fv ? fv[0] : -1 },
-      { name: 'WORKS', rule: 'COULD IT BE BUILT, AND WORK?', vals: ['YES', 'DOUBTFUL', 'NO'], at: 3, pass: STRICT ? [1, 0, 0] : [1, 1, 0], mine: fv ? fv[2] : -1 },
-      { name: 'NEW', rule: nP ? `UNLIKE ALL ${nP} KNOWN PRODUCTS?` : 'UNLIKE EVERY KNOWN PRODUCT?', vals: ['NEW', 'VARIANT', 'SAME'], at: 6, pass: [1, 0, 0], mine: fv ? fv[3] : -1 },
-      { name: 'QUALITY', rule: 'HOW WELL DOES IT DO ITS OWN JOB?', vals: ['1', '2', '3', '4', '5'], at: 9, pass: STRICT ? [0, 0, 1, 1, 1] : [1, 1, 1, 1, 1], mine: fv ? fv[1] - 1 : -1 },
+      { name: 'ASKED-FOR', rule: 'DOES IT DO WHAT THEY ASKED?', vals: ['Whole', 'Part', 'Off'], at: 0, pass: [1, 1, 0], mine: fv ? fv[0] : -1 },
+      { name: 'WORKS', rule: 'COULD IT BE BUILT, AND WORK?', vals: ['Yes', 'Doubtful', 'No'], at: 3, pass: STRICT ? [1, 0, 0] : [1, 1, 0], mine: fv ? fv[2] : -1 },
+      { name: 'NOVEL', rule: 'UNLIKE EVERY REAL PRODUCT FOUND?', vals: ['Novel', 'Variant', 'Same'], at: 6, pass: [1, 0, 0], mine: fv ? fv[3] : -1 },
+      { name: 'QUALITY', rule: '1–5, ONLY TO RANK GOOD IDEAS', vals: ['1', '2', '3', '4', '5'], at: 9, pass: STRICT ? [0, 0, 1, 1, 1] : [1, 1, 1, 1, 1], mine: fv ? fv[1] - 1 : -1 },
     ];
     const cx0 = K.x + 236, cx1 = K.x + K.w - 92, J = Math.max(1, T.judged);
-    text(c, 'TEST', K.x + 12, K.y + 72, BP.mono(10), BP.dim);
-    text(c, `CODEX'S ANSWERS SO FAR (BAR = SHARE OF ${T.judged} CARDS)`, cx0, K.y + 72, BP.mono(10), BP.dim);
-    text(c, 'FAILED', K.x + K.w - 12, K.y + 72, BP.mono(10), BP.dim, 'right');
+    text(c, `Answers so far, over ${T.judged} ideas`, cx0, K.y + 72, BP.mono(10), BP.dim);
+    text(c, 'Failed', K.x + K.w - 12, K.y + 72, BP.mono(10), BP.dim, 'right');
     ROWS.forEach((R0, t) => {
       const ry = K.y + 80 + t * 36, n = R0.vals.length, cw = (cx1 - cx0 - 6 * (n - 1)) / n, failing = F && (fb >> t & 1);
       text(c, R0.name, K.x + 12, ry + 13, BP.cond(17), failing ? BP.yel : BP.line);
@@ -1295,31 +1290,29 @@ const blueprint = {
         if (mine) { c.fillStyle = BP.yel; c.beginPath(); c.moveTo(x + cw / 2 - 5, y - 6); c.lineTo(x + cw / 2 + 5, y - 6); c.lineTo(x + cw / 2, y - 1); c.closePath(); c.fill(); }
       });
       if (t < NT) text(c, String(T.fails[t]), K.x + K.w - 12, ry + 21, BP.cond(22), BP.yel, 'right');
-      else text(c, 'RANKS', K.x + K.w - 12, ry + 19, BP.mono(11), BP.dim, 'right');
     });
     const gy = K.y + 80 + 4 * 36 + 18;
-    text(c, `${STRICT ? 'GOOD, PASSES ALL FOUR' : 'GOOD = ON BRIEF, NOT IMPOSSIBLE, NOT ALREADY MADE'}: ${T.good} OF ${T.judged}${T.judged ? ` (${Math.round(100 * T.good / T.judged)}%)` : ''}`, K.x + 12, gy, BP.cond(20), BP.yel);
-    text(c, STRICT ? 'A CARD CAN FAIL SEVERAL TESTS, SO THE FAILED COUNTS OVERLAP' : 'FAILED COUNTS OVERLAP', K.x + K.w - 12, gy - 1, BP.mono(10), BP.dim, 'right');
+    text(c, `Good (asked-for, works, novel): ${T.good} of ${T.judged}${T.judged ? ` (${Math.round(100 * T.good / T.judged)}%)` : ''}`, K.x + 12, gy, BP.cond(20), BP.yel);
     c.strokeStyle = BP.dim; c.beginPath(); c.moveTo(K.x + 12, gy + 10.5); c.lineTo(K.x + K.w - 12, gy + 10.5); c.stroke();
     // one card in full, and the shelf of real products
     const LY = gy + 26, CB = { x: K.x + 12, y: LY + 8, w: 364, h: K.y + K.h - 12 - LY - 8 }, SH = { x: K.x + 392, y: LY + 8, w: K.w - 404, h: CB.h };
-    text(c, F ? `CARD ${nameOf(F.i)} · ROUND ${roundOf[F.i] + 1} · ONE CARD A ROUND, IN FULL` : 'ONE CARD A ROUND, IN FULL', CB.x, LY, BP.mono(10), BP.dim);
-    text(c, nP ? 'REAL PRODUCTS FROM STEP 0 · CALLED A VARIANT OR COPY' : 'REAL PRODUCTS', SH.x, LY, BP.mono(10), BP.dim);
+    text(c, 'One idea from this round', CB.x, LY, BP.mono(10), BP.dim);
+    text(c, 'Real products, and how many ideas copied each', SH.x, LY, BP.mono(10), BP.dim);
     let newRowY = -1;
     c.strokeStyle = F ? (VG[F.i] ? BP.yel : BP.line) : BP.dim; c.lineWidth = 1.2; c.strokeRect(CB.x + .5, CB.y + .5, CB.w - 1, CB.h - 1);
-    if (!F || !fv) text(c, 'WAITING FOR THE FIRST VERDICTS', CB.x + CB.w / 2, CB.y + CB.h / 2, BP.mono(12), BP.dim, 'center', 'middle');
+    if (!F || !fv) text(c, 'Waiting for the first judgements', CB.x + CB.w / 2, CB.y + CB.h / 2, BP.mono(12), BP.dim, 'center', 'middle');
     else {
-      const card = D.cards[F.i], good = VG[F.i] === 1, pr = fv[4] >= 0 && fv[4] < nP ? D.products[fv[4]].toUpperCase() : 'A REAL PRODUCT';
+      const card = D.cards[F.i], good = VG[F.i] === 1, pr = fv[4] >= 0 && fv[4] < nP ? D.products[fv[4]] : 'a real product';
       c.fillStyle = good ? 'rgba(255,212,71,.08)' : 'rgba(220,233,248,.05)'; c.fillRect(CB.x + 1, CB.y + 1, CB.w - 2, CB.h - 2);
-      const tl = wrap(`${nameOf(F.i)}  ${card.t.toUpperCase()}`, BP.cond(18), CB.w - 96, 2);
+      const tl = wrap(`${nameOf(F.i)}  ${card.t}`, BP.cond(18), CB.w - 96, 2);
       lines(c, tl, CB.x + 8, CB.y + 7, 19, BP.cond(18), BP.line);
       let y = Math.max(CB.y + 9 + tl.length * 19, CB.y + 44); // below the stamp
       const wl = wrap(card.w || '', BP.mono(11), CB.w - 16, 3); lines(c, wl, CB.x + 8, y, 13, BP.mono(11), BP.dim); y += wl.length * 13 + 8;
       const vals = [
-        ['ASKED', ['WHOLE: DOES THE WHOLE JOB', 'PART: DOES A REAL PART OF IT', 'OFF: CHANGES OR SKIRTS THE ASK'][fv[0]]],
-        ['WORKS', ['YES', 'DOUBTFUL: A KEY PART IS UNPROVEN', 'NO: CAN\'T BE MADE OR WON\'T WORK'][fv[2]]],
-        ['NEW', ['NEW: NOT BASED ON ANY OF THEM', 'VARIANT OF ' + pr, 'SAME AS ' + pr][fv[3]]],
-        ['QUALITY', STRICT ? `${fv[1]} OF 5` : `${fv[1]} OF 5  (RANKS ONLY)`]];
+        ['Asked', ['whole: does the whole job', 'part: does a real part of it', 'off: not what was asked'][fv[0]]],
+        ['Works', ['yes', 'doubtful: a key part is unproven', 'no: can\'t be made or won\'t work'][fv[2]]],
+        ['Novel', ['novel: unlike every real product', 'a variant of ' + pr, 'the same as ' + pr][fv[3]]],
+        ['Quality', `${fv[1]} of 5`]];
       vals.forEach(([k, s], t) => {
         const ry = y + t * 18, bad = fb >> t & 1;
         if (t === 2) newRowY = ry + 6;
@@ -1331,7 +1324,7 @@ const blueprint = {
         text(c, wrap(s, BP.mono(12), CB.w - 104, 1)[0] || '', CB.x + 96, ry + 10, BP.mono(12), bad ? BP.yel : BP.line);
       });
       y += 4 * 18 + 6;
-      const why = `CODEX: “${fv[5] || ''}”`, nl = Math.max(1, Math.floor((CB.y + CB.h - 6 - y) / 14)), wl2 = wrap(why, BP.mono(12), CB.w - 16, nl);
+      const why = `Codex: “${fv[5] || ''}”`, nl = Math.max(1, Math.floor((CB.y + CB.h - 6 - y) / 14)), wl2 = wrap(why, BP.mono(12), CB.w - 16, nl);
       let left = Math.floor(why.length * clamp((age - .6) / 1.2));
       wl2.forEach((l, j) => { const part = l.slice(0, Math.max(0, left)); left -= l.length + 1; if (part) text(c, part, CB.x + 8, y + 10 + j * 14, BP.mono(12), BP.line); });
       stampMark(c, CB.x + CB.w - 44, CB.y + 22, good ? 'GOOD' : 'BAD', good ? BP.yel : BP.line, BP.cond(20), clamp(age / .25));
@@ -1346,7 +1339,7 @@ const blueprint = {
       }
     }
     // the shelf
-    if (!nP) text(c, 'THIS RUN HAS NO LIST OF REAL PRODUCTS', SH.x + SH.w / 2, SH.y + SH.h / 2, BP.mono(12), BP.dim, 'center', 'middle');
+    if (!nP) text(c, 'No list of real products for this run', SH.x + SH.w / 2, SH.y + SH.h / 2, BP.mono(12), BP.dim, 'center', 'middle');
     else {
       let cols = 1; while (cols < 4 && SH.h / Math.ceil(nP / cols) < 16) cols++;
       const rows = Math.ceil(nP / cols), th = SH.h / rows, tw = (SH.w - 6 * (cols - 1)) / cols, max = Math.max(1, ...T.pc), fs = th >= 20 ? 11 : 10;
@@ -1355,7 +1348,7 @@ const blueprint = {
         const x = SH.x + Math.floor(j / rows) * (tw + 6), y = SH.y + (j % rows) * th, h = th - 3, n = T.pc[j];
         c.fillStyle = 'rgba(255,212,71,.2)'; c.fillRect(x, y, tw * n / max, h);
         c.strokeStyle = j === match ? BP.yel : 'rgba(220,233,248,.3)'; c.lineWidth = j === match ? 2 : 1; c.strokeRect(x + .5, y + .5, tw - 1, h - 1);
-        text(c, wrap(D.products[j].toUpperCase(), BP.mono(fs), tw - 34, 1)[0] || '', x + 5, y + h / 2 + 3.5, BP.mono(fs), BP.line);
+        text(c, wrap(D.products[j], BP.mono(fs), tw - 34, 1)[0] || '', x + 5, y + h / 2 + 3.5, BP.mono(fs), BP.line);
         text(c, String(n), x + tw - 5, y + h / 2 + 3.5, BP.mono(fs), n ? BP.yel : BP.dim, 'right');
         if (j === match && newRowY > 0) {
           c.strokeStyle = BP.yel; c.lineWidth = 1; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(CB.x + CB.w, newRowY); c.lineTo(SH.x - 8, newRowY); c.lineTo(SH.x - 8, y + h / 2); c.lineTo(x, y + h / 2); c.stroke(); c.setLineDash([]);
@@ -1384,32 +1377,22 @@ const blueprint = {
       text(c, nameOf(i), r.x + 4, r.y + 13, BP.mono(12), col);
       const fs = 11, font = BP.mono(fs);
       c.save(); c.beginPath(); c.rect(r.x, r.y, r.w, r.h); c.clip();
-      lines(c, wrap(D.cards[i].t.toUpperCase(), font, r.w - 8, Math.max(1, Math.floor((r.h - 18) / 12))), r.x + 4, r.y + 17, 12, font, col); c.restore();
+      lines(c, wrap(D.cards[i].t, font, r.w - 8, Math.max(1, Math.floor((r.h - 18) / 12))), r.x + 4, r.y + 17, 12, font, col); c.restore();
     } else if (r.w >= 16 && !f.pile) text(c, nameOf(i), r.x + r.w / 2, r.y + r.h / 2 + 1, BP.mono(Math.min(r.h * .62, 11)), col, 'center', 'middle');
   },
   machine(c, m, C, S) {
     const M = this.box(m);
     c.strokeStyle = BP.line; c.lineWidth = 1.6; c.strokeRect(M.x, M.y, M.w, M.h);
-    text(c, `GEN-0${m + 1}`, M.x + 12, M.y + 22, BP.cond(20), BP.line);
-    text(c, 'ONE CLAUDE CALL', M.x + M.w - 12, M.y + 22, BP.mono(12), BP.dim, 'right');
+    text(c, `Claude call ${m + 1}`, M.x + 12, M.y + 22, BP.cond(20), BP.line);
+    text(c, 'shown 24 earlier ideas', M.x + M.w - 12, M.y + 22, BP.mono(12), BP.dim, 'right');
     for (let k = 0; k < 24; k++) {
       const s = this.slot(m, k), on = C.hist.length > k && C.slotP(k) >= 1;
       if (on) { c.fillStyle = 'rgba(255,212,71,.18)'; c.fillRect(s.x, s.y, s.w, s.h); c.strokeStyle = BP.yel; c.lineWidth = 1; c.strokeRect(s.x + .5, s.y + .5, s.w - 1, s.h - 1); text(c, nameOf(C.hist[k]), s.x + s.w / 2, s.y + s.h / 2 + 1, BP.mono(13), BP.line, 'center', 'middle'); }
       else { c.setLineDash([3, 3]); c.strokeStyle = BP.dim; c.lineWidth = 1; c.strokeRect(s.x + .5, s.y + .5, s.w - 1, s.h - 1); c.setLineDash([]); }
     }
-    const y0 = M.y + 34, y1 = M.y + 34 + 4 * 30 - 6;
-    c.strokeStyle = BP.dim; c.beginPath(); c.moveTo(M.x - 10, y0); c.lineTo(M.x - 10, y1); c.stroke();
-    text(c, '24', M.x - 14, (y0 + y1) / 2, BP.mono(12), BP.dim, 'right', 'middle');
-    const gx = M.x + 62, gy = M.y + 200, running = C.started && !C.printed && C.load >= 1;
-    const ang = running ? S.now / 260 : (this._ang?.[m] ?? 0); (this._ang ||= [])[m] = ang;
-    c.save(); c.translate(gx, gy); c.rotate(ang); c.strokeStyle = running ? BP.yel : BP.line; c.lineWidth = 1.6; c.beginPath();
-    for (let t = 0; t < 14; t++) { const a0 = t / 14 * Math.PI * 2, a1 = a0 + Math.PI / 14; c.lineTo(Math.cos(a0) * 31, Math.sin(a0) * 31); c.lineTo(Math.cos(a0) * 38, Math.sin(a0) * 38); c.lineTo(Math.cos(a1) * 38, Math.sin(a1) * 38); c.lineTo(Math.cos(a1) * 31, Math.sin(a1) * 31); }
-    c.closePath(); c.stroke(); c.beginPath(); c.arc(0, 0, 9, 0, 7); c.stroke(); c.restore();
-    const st = S.done ? 'STOPPED' : !C.started ? 'READY' : C.load < 1 ? (C.hist.length ? 'READING HISTORY' : 'NO HISTORY YET') : !C.printed ? 'GENERATING' : 'PRINTED';
-    text(c, 'STATE  ' + st, M.x + 124, M.y + 180, BP.mono(15), running ? BP.yel : BP.line);
-    text(c, 'IN     24 EARLIER TITLES', M.x + 124, M.y + 199, BP.mono(13), BP.dim);
-    text(c, 'OUT    8 DESIGNS', M.x + 124, M.y + 215, BP.mono(13), BP.dim);
-    if (C.dur) text(c, `CALL   ${C.dur.toFixed(1)} S REAL`, M.x + 124, M.y + 231, BP.mono(13), BP.dim);
+    const running = C.started && !C.printed && C.load >= 1;
+    const st = S.done ? '' : !C.started ? '' : C.load < 1 ? (C.hist.length ? 'reading earlier ideas' : 'first round: no earlier ideas') : !C.printed ? 'writing 8 new ideas…' : '8 new ideas';
+    text(c, st, M.x + M.w / 2, M.y + 200, BP.mono(15), running ? BP.yel : BP.dim, 'center');
     c.strokeStyle = BP.dim; c.beginPath(); c.moveTo(M.x + 12, M.y + 243); c.lineTo(M.x + M.w - 12, M.y + 243); c.stroke();
     if (!C.printed) for (let k = 0; k < 8; k++) { const t = this.tray(m, k); c.setLineDash([3, 3]); c.strokeStyle = 'rgba(220,233,248,.2)'; c.strokeRect(t.x + .5, t.y + .5, t.w - 1, t.h - 1); c.setLineDash([]); }
   },
@@ -1418,9 +1401,9 @@ const blueprint = {
     c.beginPath(); c.moveTo(a.x, a.y); const mx = (a.x + b.x) / 2; c.lineTo(lerp(a.x, mx, clamp(p * 2)), a.y); if (p > .5) c.lineTo(lerp(mx, b.x, (p - .5) * 2), lerp(a.y, b.y, (p - .5) * 2)); c.stroke(); c.setLineDash([]);
   },
   hud(c) {
-    text(c, 'INVENTION MACHINE: ' + D.label.toUpperCase(), 44, 66, BP.cond(30), BP.line);
-    c.save(); c.beginPath(); c.rect(830, 30, 726, 30); c.clip();
-    lines(c, wrap('BRIEF: ' + D.brief.toUpperCase(), BP.mono(12), 726, 2), 830, 34, 14, BP.mono(12), BP.dim); c.restore();
+    text(c, 'Idea machine: ' + D.label, 44, 66, BP.cond(30), BP.line);
+    c.save(); c.beginPath(); c.rect(830, 30, 726, 34); c.clip();
+    lines(c, wrap('“' + D.brief.replace(/\s+/g, ' ') + '”', BP.mono(12), 726, 2), 830, 34, 15, BP.mono(12), BP.dim); c.restore();
   },
 };
 
@@ -1436,7 +1419,7 @@ function seenUpTo(r) {
 const posOf = (L, i, lay) => L.pilePos(i, VG[i] === 1, VG[i] ? gRank[i] : bRank[i], lay);
 // ---------- the camera: panels drawn big or as mini views (looks that declare panels) ----------
 const ID = { s: 1, tx: 0, ty: 0 };
-const PANELS = { research: { x: -1300, y: 84, w: 1160, h: 800, label: '0 · RESEARCH' }, ideas: { x: 30, y: 84, w: 752, h: 800, label: '1 · GENERATE + JUDGE' }, pile: { x: 812, y: 62, w: 760, h: 362, label: '1 · THE PILE' }, fams: { x: 820, y: 424, w: 748, h: 462, label: '2 · FAMILIES' }, grid: { x: 1640, y: 84, w: 1160, h: 800, label: '3 · THE GRID' }, after: { x: 3000, y: 84, w: 1160, h: 800, label: '4 · AFTER THE STOP' }, gallery: { x: 4360, y: 84, w: 1160, h: 800, label: '5 · GOOD FAMILIES' } };
+const PANELS = { research: { x: -1300, y: 84, w: 1160, h: 800, label: 'Research' }, ideas: { x: 30, y: 84, w: 752, h: 800, label: 'Propose and judge' }, pile: { x: 812, y: 62, w: 760, h: 362, label: 'The pile' }, fams: { x: 820, y: 424, w: 748, h: 462, label: 'Families' }, grid: { x: 1640, y: 84, w: 1160, h: 800, label: 'The grid' }, after: { x: 3000, y: 84, w: 1160, h: 800, label: 'The arms' }, gallery: { x: 4360, y: 84, w: 1160, h: 800, label: 'Final families' } };
 const HIDE = { s: .3, tx: -3000, ty: 0 };
 let XF = { research: ID, ideas: ID, pile: ID, fams: ID, grid: ID, after: ID, gallery: ID }, curP = null, lastDraw = 0, snapCam = true, miniHits = [];
 let camKey = null, camFrom = null, camStart = -1e9, banner = null;
@@ -1502,7 +1485,7 @@ function famOnMini(j) {
       ctx.fillStyle = '#7fe0ff'; ctx.beginPath(); ctx.arc(T.x + 6, ty, 3, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(hx, hy, 2.5, 0, 7); ctx.fill();
     }
   }
-  const cap = r.home ? `${g.name.toUpperCase()}: ${r.n} IDEAS IN ${r.all.size} CELL${r.all.size === 1 ? '' : 'S'} · ${Math.round(100 * r.all.get(r.home) / r.n)}% IN THE WHITE ONE` : `${g.name.toUpperCase()}: NONE OF ITS IDEAS IS ON THE GRID`;
+  const cap = r.home ? `${g.name}: ${r.n} ideas in ${r.all.size} cell${r.all.size === 1 ? '' : 's'}, ${Math.round(100 * r.all.get(r.home) / r.n)}% in the white one` : `${g.name}: none of its ideas is on the grid`;
   const fr = MR(PANELS.grid, 'grid');
   lines(ctx, wrap(cap, BP.mono(11), fr.w + 6, 2), fr.x - 6, fr.y + fr.h + 10, 13, BP.mono(11), '#7fe0ff');
 }
@@ -1510,9 +1493,19 @@ function famOnMini(j) {
 function showBanner(key, now, fromRes = false) {
   if (banner && banner.key === key && now - banner.t < 1200) return;
   const S = D ? frameState(tau, now) : { nPile: 0 };
-  banner = { key, t: now, title: { research: '0 · RESEARCH', fams: '2 · FAMILIES', grid: '3 · THE GRID', ideas: '1 · GENERATE + JUDGE', after: '4 · AFTER THE STOP', gallery: '5 · THE GOOD FAMILIES' }[key], sub: { research: 'BEFORE ANY IDEAS: WHAT ALREADY EXISTS', fams: `THE SORTER HAS STARTED AT ${S.nPile} IDEAS`, grid: `THE PILE STOPPED AT ${N} IDEAS`, ideas: fromRes || (S.t != null && S.t <= sched()[0].start + 1e-6) ? `THE ${resItems().length} REAL PRODUCTS NOW SIT ON THE JUDGE'S SHELF` : 'BACK BEFORE THE FIRST SORT', after: D.after && D.after.dr ? `NO NEW GOOD CELL IN ${D.after.patience || 200} IDEAS, AT IDEA ${D.after.dr.ideas}` : '', gallery: `${D.goodFams ? D.goodFams.length : 0} FAMILIES WITH A GOOD IDEA` }[key] };
+  banner = { key, t: now, title: PANELS[key === 'after' ? 'after' : key].label, sub: { research: 'What already exists', fams: `Sorting starts at ${S.nPile} ideas`, grid: `The pile stopped at ${N.toLocaleString('en-US')} ideas`, ideas: 'Claude proposes, Codex judges', after: 'Four ways to keep going, same budget', gallery: `${D.goodFams ? D.goodFams.length : 0} families with a good idea` }[key] };
 }
 let hashStep = null;
+// One sentence under the stage for the step on screen, in the post's words.
+const NOTE = {
+  research: () => `Before any ideas, research finds the products that already exist: ${resItems().length} for this brief. The judge compares every idea with them.`,
+  ideas: () => `Claude proposes 8 ideas at a time, each shown 24 earlier ones and asked for something different. Codex judges each idea: it's good if it does what was asked, could work, and is unlike every real product.`,
+  fams: () => `Codex writes a rule for what makes two ideas different families, then sorts every idea into one. Ideas that fit none start new families. When ${D.settings ? D.settings.patience : 200} ideas in a row bring no new family with a good idea in it, the pile stops.`,
+  grid: () => `After the stop, Codex places every idea by how it works × what kind of thing it is, then merges similar rows and columns. A gap is an empty cell where no real product sits either.`,
+  after: () => `Four arms keep going from the stop, each with the same Claude budget: More of the same, Fill the gaps, Novelty cells and Novelty families. Codex judges their ideas together, not knowing which arm made which.`,
+  gallery: () => `One last sort of the pile and all four arms. A family is new if the pile found none of its good ideas before the stop: ${(D.goodFams || []).filter(g => g.isNew).length} here. Click a family to see its ideas.`,
+};
+let noteKey = null;
 function draw(now) {
   const L = LOOKS[look];
   const S = frameState(tau, now); lastS = S;
@@ -1599,7 +1592,7 @@ function draw(now) {
   if (L.panels) {
     for (const p in PANELS) if (XF[p].s < .8 && XF[p].tx > -1000 && !(p === 'pile' && camKey === 'ideas') && (p !== 'grid' || D.measure) && (p !== 'after' || afterOk()) && (p !== 'gallery' || galleryOk()) && (p !== 'research' || researchOk())) { const r = MR(PANELS[p], p); L.miniFrame(ctx, p, r, PANELS[p].label); miniHits.push([p, r]); }
     // peeking: say so, and how to go back
-    if (peek) { const t = `PEEK: ${PANELS[peek].label} AT THIS MOMENT · PLAY, DRAG OR ESC GOES BACK`, w = 14 + t.length * 7.2; L.viewBtn(ctx, { x: 1556 - w, y: 62, w, h: 20 }, t, true); }
+    if (peek) { const t = `${PANELS[peek].label}, at this moment · Esc goes back`, w = 14 + t.length * 7.2; L.viewBtn(ctx, { x: 1556 - w, y: 62, w, h: 20 }, t, true); }
   }
   // step 5: a hovered family's cells on the small table, and a leader line from its tile to the cell with most of its
   // good ideas. Highlight only; nothing grows.
@@ -1615,6 +1608,7 @@ function draw(now) {
   if (banner && L.banner) { const a = now - banner.t; if (a > 2800 || a < 0) banner = null; else L.banner(ctx, banner, Math.min(1, a / 250, (2800 - a) / 500)); }
   if (!dragging) scrubEl.value = scrubOf(tau);
   scrubOut.textContent = progressLabel(S);
+  const nk = peek || camKey; if (nk && nk !== noteKey && NOTE[nk === 'pile' ? 'ideas' : nk]) { noteKey = nk; document.getElementById('note').textContent = NOTE[nk === 'pile' ? 'ideas' : nk](); }
   // the hash follows the step the playhead is in
   if (!dragging) { const K = keyframes(); let st = null; for (const k of K) if (k.t <= tau + 1e-6) st = k.n; if (st !== hashStep) writeHash(st); }
 }
@@ -1626,7 +1620,7 @@ function draw(now) {
 // slider never holds.
 const HOLD_MS = 1500, RAMP_MS = 700, FLY = 4; // FLY: an after-DR idea is in the air for this many ideas' time
 let last = performance.now(), hold = null, rampFrom = -1e9;
-const KF_SHORT = { research: 'RESEARCH', ideas: 'IDEAS', fams: 'FAMILIES', grid: 'GRID', after: 'ARMS', gallery: 'GOOD FAMILIES' };
+const KF_SHORT = { research: 'Research', ideas: 'Ideas', fams: 'Families', grid: 'Grid', after: 'Arms', gallery: 'Final families' };
 function keyframes() {
   if (!D) return [];
   const K = [], P = postSeg(), seg = k => P.find(q => q.key === k), A = sched();
@@ -1665,7 +1659,7 @@ function tick(now) {
 
 // ---------- controls: Play, speed, the timeline slider and its keyframe notches ----------
 const playEl = document.getElementById('play'), speedEl = document.getElementById('speed'), speedOut = document.getElementById('speedOut');
-const scrubEl = document.getElementById('scrub'), scrubOut = document.getElementById('scrubOut'), sndEl = document.getElementById('snd'), notchEl = document.getElementById('notches');
+const scrubEl = document.getElementById('scrub'), scrubOut = document.getElementById('scrubOut'), notchEl = document.getElementById('notches');
 const SCRUB_MAX = 10000;
 let dragging = false, peek = null;
 // The slider's mapping, piecewise: breakpoints in time (the start, each keyframe, the end) and their positions (0..1).
@@ -1704,12 +1698,12 @@ function snapTo(n, jump = false) {
 // the notches under the slider, one per keyframe, all on one row. Each stretch between keyframes gets bar width in
 // proportion to its playback time, but never less than its two labels need side by side; the first label hangs right
 // from its tick and the last left. If even that doesn't fit, labels get shorter (then just numbers).
-const KF_SHORTER = { research: 'RESEARCH', ideas: 'IDEAS', fams: 'FAMILIES', grid: 'GRID', after: 'ARMS', gallery: 'GOOD FAMS' };
+const KF_SHORTER = { research: 'Research', ideas: 'Ideas', fams: 'Families', grid: 'Grid', after: 'Arms', gallery: 'Final' };
 function layoutNotches() {
   if (!D || !notchEl) return;
   const K = keyframes(), t0 = startT(), t1 = endT(), W2 = Math.max(200, (notchEl.getBoundingClientRect().width || 1200) - 16);
   for (const names of [KF_SHORT, KF_SHORTER, null]) {
-    const labels = K.map(k => k.n + (names ? ' ' + names[k.key] : ''));
+    const labels = K.map(k => names ? names[k.key] : String(k.n));
     notchEl.innerHTML = K.map((k, j) => `<button type="button" data-n="${k.n}" aria-label="Step ${k.n}: ${KF_SHORT[k.key].toLowerCase()}"><i></i>${labels[j]}</button>`).join('');
     const bs = Array.from(notchEl.children || []), w = labels.map((l, j) => (bs[j] && bs[j].getBoundingClientRect && bs[j].getBoundingClientRect().width) || 8 * l.length + 8);
     // breakpoints: the start, every keyframe, the end (keyframe 5 is the end itself)
@@ -1738,20 +1732,19 @@ function layoutNotches() {
 }
 notchEl.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button[data-n]'); if (b) snapTo(+b.dataset.n); });
 // the readout: ideas so far and the step; after the pile, the extension to diminishing returns and the arms count on
-const STEP_WORD = { final: '2 families: a final check sort', discover: '3 grid: listing values', file: '3 grid: filing', split: '3 grid: catch-all check', coarsen: '3 grid: compressing', table: '3 grid', extend: 'more piling before the arms', arms: '4 arms: generating', verdict: '4 arms: judging', result: '4 arms: new good cells', gallery: '5 good families' };
+const STEP_WORD = { final: 'the pile has stopped', discover: 'grid: finding the values', file: 'grid: placing the ideas', split: 'grid: placing the ideas', coarsen: 'grid: merging rows and columns', table: 'the grid', extend: 'more piling', arms: 'arms: proposing', verdict: 'arms: judging', result: 'arms: results', gallery: 'final families' };
 function progressLabel(S) {
   const f = n => n.toLocaleString();
-  if (!S.done) return S.t < sched()[0].start ? '0 research · no ideas yet' : `${f(S.nPile)} ideas · round ${S.r + 1}/${R}`;
+  if (!S.done) return S.t < sched()[0].start ? 'research' : `${f(S.nPile)} ideas`;
   const A = D.after, ph = S.post; if (!ph) return `${f(N)} ideas · done`;
   let s = `${f(N)} ideas`;
   if (A && A.dr) {
     const P = postSeg(), jx = P.findIndex(q => q.key === 'extend'), ja = P.findIndex(q => q.key === 'arms'), extN = Math.max(0, A.dr.ideas - A.pileEnd);
     if (jx >= 0 && ph.j >= jx) s = `${f(A.pileEnd)} + ${f(ph.j === jx ? Math.floor(extN * ph.p) : extN)} more`;
-    if (ja >= 0 && ph.j >= ja) { if (jx < 0) s += ` (arms from ${f(A.dr.ideas)})`; s += ' · arms ' + AF.arms.filter(q => q.xs).map(q => ph.j === ja ? armBorn(q.xs.length, ph.p) : q.xs.length).join(' / '); }
+
   }
   return s + ' · ' + (STEP_WORD[ph.key] || ph.key);
 }
-sndEl.onclick = () => { soundOn = !soundOn; sndEl.textContent = soundOn ? 'Sound on' : 'Sound off'; sndEl.setAttribute('aria-pressed', soundOn); if (soundOn) ensureAudio(); };
 document.addEventListener('keydown', e => {
   if (fdOpen()) {
     if (e.key === 'Escape') closeFd(); else if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') fdStep(e.code === 'ArrowRight' ? 1 : -1);
@@ -1788,9 +1781,20 @@ function verdictHTML(i) {
   const tests = [
     ['Asked-for', bf === 2 ? 'off: not what they asked' : bf === 1 ? 'does a real part of the job' : 'does the whole job', bf !== 2],
     ['Works', pl === 0 ? 'could be built from its parts and work' : pl === 1 ? 'doubtful: a key part is unproven' : 'no', STRICT ? pl === 0 : pl !== 2],
-    ['New', nv === 0 ? 'unlike every known product' : (nv === 1 ? 'a variant of ' : 'essentially ') + prod, nv === 0],
-    ['Quality', STRICT ? `${q} of 5` : `${q} of 5 (ranks good ideas; not a test)`, STRICT ? q >= 3 : null]];
-  return `<div class="vd ${good ? 'good' : 'bad'}">${good ? (STRICT ? 'Good: passes all four tests' : 'Good: on brief, not impossible, not already made') : 'Bad'}</div><ul class="tests">${tests.map(([k, s, ok]) => `<li class="${ok === null ? 'na' : ok ? 'ok' : 'no'}"><span>${ok === null ? '·' : ok ? '✓' : '✗'}</span><b>${k}:</b> ${esc(s)}</li>`).join('')}</ul><p class="why">Codex: “${esc(why)}”</p>`;
+    ['Novel', nv === 0 ? 'unlike every real product found' : (nv === 1 ? 'a variant of ' : 'the same as ') + prod, nv === 0],
+    ['Quality', `${q} of 5 (only ranks good ideas)`, STRICT ? q >= 3 : null]];
+  return `<div class="vd ${good ? 'good' : 'bad'}">${good ? 'Good: asked-for, works, novel' : 'Not good'}</div><ul class="tests">${tests.map(([k, s, ok]) => `<li class="${ok === null ? 'na' : ok ? 'ok' : 'no'}"><span>${ok === null ? '·' : ok ? '✓' : '✗'}</span><b>${k}:</b> ${esc(s)}</li>`).join('')}</ul><p class="why">Codex: “${esc(why)}”</p>`;
+}
+function judgeHTML(c) {
+  const v = c && c.v; if (!v) return '';
+  const [bf, q, pl, nv, pr, why] = v, good = bf !== 2 && (STRICT ? pl === 0 && q >= 3 : pl !== 2) && nv === 0;
+  const prod = pr >= 0 && D.products ? `“${D.products[pr]}”` : 'a real product';
+  const tests = [
+    ['Asked-for', bf === 2 ? 'off: not what was asked' : bf === 1 ? 'does a real part of the job' : 'does the whole job', bf !== 2],
+    ['Works', pl === 0 ? 'could be built from its parts and work' : pl === 1 ? 'doubtful: a key part is unproven' : 'no', STRICT ? pl === 0 : pl !== 2],
+    ['Novel', nv === 0 ? 'unlike every real product found' : (nv === 1 ? 'a variant of ' : 'the same as ') + prod, nv === 0],
+    ['Quality', `${q} of 5 (only ranks good ideas)`, null]];
+  return `<div class="n">Codex's judgement</div><div class="vd ${good ? 'good' : 'bad'}">${good ? 'Good: asked-for, works, novel' : 'Not good'}</div><ul>${tests.map(([k, t, ok]) => `<li class="${ok === null ? 'na' : ok ? 'ok' : 'no'}"><span>${ok === null ? '·' : ok ? '✓' : '✗'}</span><b>${k}:</b> ${esc(t)}</li>`).join('')}</ul>${why ? `<p class="why">“${esc(why)}”</p>` : ''}`;
 }
 function famAt(p) { if (look !== 'blueprint') return null; for (const [f, r] of famHits) if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) return f; return null; }
 function placeTip(p) {
@@ -1800,8 +1804,8 @@ function placeTip(p) {
   tipEl.style.left = Math.max(0, x) + 'px'; tipEl.style.top = y + 'px';
 }
 function showFamTip(f, p) {
-  if (f === -1) { const r = D.rule; tipEl.innerHTML = `<div class="nm">The rule</div><p>${esc(r.rule)}</p><p class="why"><b>Same family:</b> “${esc(r.same.a)}” and “${esc(r.same.b)}”: ${esc(r.same.why)}</p><p class="why"><b>Different:</b> “${esc(r.different.a)}” and “${esc(r.different.b)}”: ${esc(r.different.why)}</p><p class="meta">Written once by Codex at ${EV[0] ? EV[0].ideas : '?'} ideas, then fixed.</p>`; placeTip(p); return; }
-  if (f === 0) { tipEl.innerHTML = `<div class="nm">None of these</div><p>Ideas Codex said fit no family's definition. When ${D.settings ? D.settings.noneLimit : 20} or more collect here, Codex makes new families from them and files them again.</p><p class="why">${FS ? FS.none : 0} here now.</p>`; placeTip(p); return; }
+  if (f === -1) { const r = D.rule; tipEl.innerHTML = `<div class="nm">The rule</div><p>${esc(r.rule)}</p><p class="why"><b>Same family:</b> “${esc(r.same.a)}” and “${esc(r.same.b)}”: ${esc(r.same.why)}</p><p class="why"><b>Different:</b> “${esc(r.different.a)}” and “${esc(r.different.b)}”: ${esc(r.different.why)}</p><p class="meta">Written once by Codex at ${EV[0] ? EV[0].ideas : '?'} ideas, and never changed.</p>`; placeTip(p); return; }
+  if (f === 0) { tipEl.innerHTML = `<div class="nm">Fits none</div><p>Ideas that fit no family. When ${D.settings ? D.settings.noneLimit : 20} or more collect here, Codex names new families for them.</p><p class="why">${FS ? FS.none : 0} here now.</p>`; placeTip(p); return; }
   const F = D.fams[f - 1], n = FS ? FS.famCount[f] : 0, g = FS ? FS.famGood[f] : 0, E = EV[famEv[f]];
   tipEl.innerHTML = `<div class="nm">Family ${f}</div><div class="tt">${esc(F.n)}</div><p>${esc(F.d)}</p><div class="vd ${g ? 'good' : 'bad'}">${g ? 'Good family' : 'No good idea in it yet'}</div><p class="why">${n} ideas so far, ${g} good. Made at ${E ? E.ideas : '?'} ideas${E && E.first ? ', with the rule' : ', from the none bin'}.</p>`;
   placeTip(p);
@@ -1809,14 +1813,14 @@ function showFamTip(f, p) {
 function famLine(i) {
   if (!FS || !lastS || !D.fams || i >= (lastS.landed || lastS.done ? lastS.nPile : cum[Math.min(lastS.r + 1, R)])) return '';
   const l = FS.loc(i);
-  return `<p class="meta">${l === 'U' ? 'Not filed into a family yet.' : l === 'N' ? 'Filed under “none of these” (for now).' : 'Family: ' + esc(D.fams[D.filed[i] - 1].n) + '.'}</p>`;
+  return `<p class="meta">${l === 'U' ? 'Not filed into a family yet.' : l === 'N' ? 'Fits no family (for now).' : 'Family: ' + esc(D.fams[D.filed[i] - 1].n) + '.'}</p>`;
 }
 function showTip(i, p) {
   if (i === null) { tipEl.hidden = true; return; }
   const c = D.cards[i];
   const [r, m] = [roundOf[i], D.rounds[roundOf[i]].calls.findIndex(cl => cl.out.includes(i))];
   const gp = GPIC.get(i); if (gp) tipEl.classList.add('wide'); else tipEl.classList.remove('wide');
-  tipEl.innerHTML = `<button class="x" type="button" aria-label="Close">×</button>${gp ? `<img class="pic" src="${esc(DATA + gp.pic)}" alt="">` : ''}<div class="nm">${nameOf(i)}</div><div class="tt">${esc(c.t)}</div><p>${esc(c.w)}</p>${GSHOW.has(i) && c.h ? `<p><b>How it works:</b> ${esc(c.h)}</p>` : ''}${c.p ? `<p><b>Printed:</b> ${esc(c.p)}</p>` : ''}${c.b ? `<p><b>Bought:</b> ${esc(c.b)}</p>` : ''}${verdictHTML(i)}${famLine(i)}${GSHOW.get(i) === 'flagged' ? '<p class="meta">Picture flagged: none of three attempts passed the picture check; this is the one Claude judged closest to the description.</p>' : GSHOW.get(i) === 'unchecked' ? '<p class="meta">This picture has not been checked against the description.</p>' : GSHOW.get(i) === 'none' ? '<p class="meta">No picture yet.</p>' : ''}<div class="meta">Round ${r + 1}, machine ${m + 1}. Shown to ${histCount.get(i) || 0} later calls over the whole run.</div>`;
+  tipEl.innerHTML = `<button class="x" type="button" aria-label="Close">×</button>${gp ? `<img class="pic" src="${esc(DATA + gp.pic)}" alt="">` : ''}<div class="nm">${nameOf(i)}</div><div class="tt">${esc(c.t)}</div><p>${esc(c.w)}</p>${GSHOW.has(i) && c.h ? `<p><b>How it works:</b> ${esc(c.h)}</p>` : ''}${c.p ? `<p><b>Printed:</b> ${esc(c.p)}</p>` : ''}${c.b ? `<p><b>Bought:</b> ${esc(c.b)}</p>` : ''}${verdictHTML(i)}${famLine(i)}${GSHOW.get(i) === 'flagged' ? '<p class="meta">This picture never passed Claude\'s check against the description; it is the closest of three tries.</p>' : ''}<div class="meta">Round ${r + 1}.</div>`;
   tipEl.hidden = false;
   const tw = tipEl.offsetWidth, th = tipEl.offsetHeight, bh = cv.getBoundingClientRect().height;
   let x = p.bx + 14, y = p.by + 14; if (x + tw > p.bw) x = p.bx - tw - 14; if (y + th > bh) y = Math.max(0, p.by - th - 14);
@@ -1852,7 +1856,7 @@ function resAt(p) { if (look !== 'blueprint') return null; for (const [k, r] of 
 function showResTip(j, p) {
   const it = resItems()[j]; if (!it) return;
   tipEl.classList.remove('wide');
-  tipEl.innerHTML = `<div class="nm">Real product ${j + 1} of ${resItems().length}</div><div class="tt">${esc(it.t)}</div>${it.s ? `<p>${esc(it.s)}</p>` : ''}${it.d ? `<p class="meta">Source: ${esc(it.d)}${it.k ? ' · ' + esc(it.k) : ''}</p>` : ''}<p class="meta">Found by the research step before any ideas. The judge compares every idea with it, and it's filed on the grid too.</p>`;
+  tipEl.innerHTML = `<div class="nm">Real product ${j + 1} of ${resItems().length}</div><div class="tt">${esc(it.t)}</div>${it.s ? `<p>${esc(it.s)}</p>` : ''}${it.d ? `<p class="meta">Source: ${esc(it.d)}${it.k ? ' · ' + esc(it.k) : ''}</p>` : ''}<p class="meta">Found by research before any ideas. The judge compares every idea with it.</p>`;
   placeTip(p);
 }
 function afterAt(p) { if (look !== 'blueprint') return null; for (const [k, r] of afterHits) if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) return k; return null; }
@@ -1861,7 +1865,7 @@ const ARM = { gap: 'Fill the gaps', map: 'Novelty cells', fam: 'Novelty families
 function showAfterTip(k, p) {
   const [arm, cell] = k.split('|'), xs = (D.after[arm] || []).filter(x => x.l.join('.') === cell), good = xs.filter(x => x.g);
   const newGood = good.length && !AF.goodAtDr.has(cell);
-  tipEl.innerHTML = `<div class="nm">${esc(ARM[arm])}</div><div class="tt">${esc(cellName(cell))}</div><div class="vd ${good.length ? 'good' : 'bad'}">${newGood ? 'A new good cell' : good.length ? 'Good, but this cell already had a good idea when the arms started' : xs.length ? 'No good idea here' : 'Nothing landed here'}</div>`
+  tipEl.innerHTML = `<div class="nm">${esc(ARM[arm])}</div><div class="tt">${esc(cellName(cell))}</div><div class="vd ${good.length ? 'good' : 'bad'}">${newGood ? 'This cell’s first good idea' : good.length ? 'Good, but the cell already had one' : xs.length ? 'No good idea here' : 'Nothing landed here'}</div>`
     + xs.slice(0, 5).map(x => `<p><b>${esc(x.t)}</b>${x.g ? ' <span class="muted">(good' + (x.d ? ', a different family' : '') + ')</span>' : ''}<br><span class="muted">${esc(x.w)}</span></p>`).join('') + (xs.length > 5 ? `<p class="meta">and ${xs.length - 5} more</p>` : '');
   placeTip(p);
 }
@@ -1904,17 +1908,17 @@ function fdPickCell(k) { fdCell = k; fdIdx = 0; fdSetList(); renderFd(); }
 function renderFd() {
   const F = D.goodFams || [], g = F[fdFam]; if (!g) return;
   const i = fdList[fdIdx], c = cardAt(i), gp = GPIC.get(i), st = GSHOW.get(i) || 'none', n = fdList.length, r = galHomes().fams[fdFam];
-  fdById('fdCount').textContent = `family ${fdFam + 1} of ${F.length} · ${g.nGood} good idea${g.nGood === 1 ? '' : 's'}` + (g.isNew ? ` · new, none of its good ideas from the pile: ${g.arms.map(a => ARM_NAME[a].toLowerCase()).join(' + ')}` : g.src ? ` · ${g.src.b} from the pile${g.src.p + g.src.g + g.src.m ? `, ${g.src.p + g.src.g + g.src.m} after` : ''}` : '');
+  fdById('fdCount').textContent = `Family ${fdFam + 1} of ${F.length} · ${g.nGood} good idea${g.nGood === 1 ? '' : 's'}` + (g.isNew ? ` · new after the stop, from ${g.arms.map(a => ARM_NAME[a]).join(' + ')}` : g.src ? ` · ${g.src.b} from the pile${g.src.p + g.src.g + g.src.m + (g.src.f || 0) ? `, ${g.src.p + g.src.g + g.src.m + (g.src.f || 0)} from the arms` : ''}` : '');
   fdById('fdName').textContent = g.name; fdById('fdDef').textContent = g.definition;
   fdById('fdPrevF').disabled = fdFam === 0; fdById('fdNextF').disabled = fdFam === F.length - 1;
   // the picture, or the idea as a text card (only each family's top good ideas were drawn)
   if (gp) { fdImg.src = DATA + gp.full; fdImg.hidden = false; fdImg.alt = 'Picture of ' + c.t; } else { if (fdImg.removeAttribute) fdImg.removeAttribute('src'); fdImg.hidden = true; fdImg.alt = ''; }
   const none = fdById('fdNone'); none.hidden = !!gp;
-  none.innerHTML = gp ? '' : `<div class="fd-card"><b>${esc(c.t)}</b><span>${esc(c.w)}</span><em>${vgAt(i) ? 'Good' : 'Not good'} by Codex · ${i < 0 ? (g.isNew ? 'made by an arm after the stop' : 'from the pile, after the first sort') + ' · ' : ''}no picture: only each family's top good ideas were drawn</em></div>`;
+  none.innerHTML = gp ? '' : `<div class="fd-card"><b>${esc(c.t)}</b><span>${esc(c.w)}</span><em>${vgAt(i) ? 'Good' : 'Not good'} · no picture for this idea</em></div>`;
   fdById('fdStage').classList[st === 'flagged' ? 'add' : 'remove']('flagged');
   fdById('fdPrev').hidden = fdById('fdNext').hidden = n < 2; fdById('fdPrev').disabled = fdIdx === 0; fdById('fdNext').disabled = fdIdx === n - 1;
   // which ideas the carousel holds
-  fdById('fdFilter').innerHTML = fdCell ? `<span class="chip">in ${esc(galCellName(fdCell))} · ${n} of ${r.n} · <button type="button" data-all>show all</button></span>` : `<span class="hint">The family's top good ideas. Click a lit cell on the grid to see its ideas there.</span>`;
+  fdById('fdFilter').innerHTML = fdCell ? `<span class="chip">in ${esc(galCellName(fdCell))} · ${n} of ${r.n} · <button type="button" data-all>show all</button></span>` : `<span class="hint">Its best ideas. Click a lit cell on the grid to see the ideas there.</span>`;
   // the thumbnail strip: up to 9 around the current one
   const from = clamp(fdIdx - 4, 0, Math.max(0, n - 9));
   fdById('fdThumbs').innerHTML = n < 2 ? '' : fdList.slice(from, from + 9).map((ii, kk) => { const k = from + kk, q = GPIC.get(ii); return `<button type="button" data-k="${k}" aria-label="${esc(cardAt(ii).t)}" aria-current="${k === fdIdx}">${q ? `<img src="${esc(DATA + q.pic)}" alt="">` : `<span>${esc(cardAt(ii).t)}</span>`}</button>`; }).join('');
@@ -1923,7 +1927,8 @@ function renderFd() {
   renderFdMap();
   fdById('fdHow').innerHTML = c.h ? `<b>How it works:</b> ${esc(c.h)}` : '';
   fdById('fdParts').innerHTML = (c.p ? `<b>Printed:</b> ${esc(c.p)}<br>` : '') + (c.b ? `<b>Bought:</b> ${esc(c.b)}` : '');
-  fdById('fdMeta').textContent = st === 'flagged' ? 'Picture flagged: none of three attempts passed the picture check; this is the one Claude judged closest to the description.' : st === 'unchecked' ? 'This picture has not been checked against the description.' : st === 'pass' ? 'Picture checked against the description by Claude.' : 'No picture for this idea.';
+  fdById('fdJudge').innerHTML = judgeHTML(c);
+  fdById('fdMeta').textContent = st === 'flagged' ? 'This picture never passed Claude\'s check against the description; it is the closest of three tries.' : '';
 }
 // the detail's mini-table: a small copy of the counting table, this family's cells lit by their share of its ideas (the
 // cell with most of its good ideas outlined in white), real products as coral corners. Hover a cell for its names and
@@ -1947,7 +1952,7 @@ function renderFdMap() {
   cv2.style.cursor = fdHoverK && r.all.has(fdHoverK) ? 'pointer' : 'default';
   if (!r.home) { cap.textContent = 'None of its ideas landed on the grid.'; return; }
   const withProd = [...r.all.keys()].filter(k => MS.prods.has(k)).length;
-  cap.textContent = `Across: ${M.axes[0].n.toLowerCase()}; down: ${M.axes[1].n.toLowerCase()}. Its ${r.n} ideas on the grid sit in ${r.all.size} cell${r.all.size === 1 ? '' : 's'}, the most (${Math.round(100 * r.all.get(r.home) / r.n)}%) in ${galCellName(r.home)}. ${withProd ? `${withProd} of those cells hold a real product.` : 'None of those cells holds a real product.'}`;
+  cap.textContent = `Across: how it works; down: what kind of thing it is. ${r.n === 1 ? 'Its one idea sits in' : `Its ${r.n} ideas sit in`} ${r.all.size} cell${r.all.size === 1 ? '' : 's'}, most (${Math.round(100 * r.all.get(r.home) / r.n)}%) in ${galCellName(r.home)}.`;
 }
 function fdMapCell(e) {
   if (!FDM) return null; const b = fdById('fdMap').getBoundingClientRect(), x = e.clientX - b.left - 1, y = e.clientY - b.top - 1;
@@ -2039,9 +2044,8 @@ runSel.addEventListener('change', () => {
 fetch(`${DATA}index.json`, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(idx => {
   runIndex = idx;
   // runs whose arms found new families after the stop come first, most first; then the rest, by name
-  const opt = x => `<option value="${esc(x.key)}">${esc(x.label)}${x.newFams ? ` · ${x.newFams} new after the stop` : ''} · ${x.ideas.toLocaleString()} ideas</option>`;
-  const withNew = idx.filter(x => x.newFams > 0).sort((a, b) => b.newFams - a.newFams || a.label.localeCompare(b.label)), rest = idx.filter(x => !(x.newFams > 0));
-  runSel.innerHTML = (withNew.length ? `<optgroup label="New families after the stop">${withNew.map(opt).join('')}</optgroup><optgroup label="None found after the stop, or no arms">${rest.map(opt).join('')}</optgroup>` : idx.map(opt).join(''));
+  const opt = x => `<option value="${esc(x.key)}">${esc(x.label)} · ${x.ideas.toLocaleString('en-US')} ideas · ${x.newFams || 0} new families after the stop</option>`;
+  runSel.innerHTML = [...idx].sort((a, b) => a.label.localeCompare(b.label)).map(opt).join('');
   // a run named in the hash wins over the one remembered from last time
   const h = parseHash(); let want = null; try { want = localStorage.getItem('replay.run'); } catch (e) {}
   const key = h.run && idx.some(x => x.key === h.run) ? h.run : idx.some(x => x.key === want) ? want : (idx.find(x => x.key === '7d5e4a') || idx[0]).key;
@@ -2057,8 +2061,8 @@ function initRun(d) {
   });
   // verdicts, by the run's good rule (pile.ts isGood): see STRICT
   STRICT = D.goodRule === 'strict' || !D.goodRule; NT = STRICT ? 4 : 3;
-  TESTS = ['ASKED-FOR', 'WORKS', 'NEW', STRICT ? 'QUALITY 3+' : 'QUALITY'];
-  LAMP_NAMES = ['ASKED', 'WORKS', 'NEW', 'Q 3+'];
+  TESTS = ['ASKED-FOR', 'WORKS', 'NOVEL', STRICT ? 'QUALITY 3+' : 'QUALITY'];
+  LAMP_NAMES = ['Asked', 'Works', 'Novel', 'Q 3+'];
   VG = new Uint8Array(N); VB = new Uint8Array(N); gRank = new Int16Array(N); bRank = new Int16Array(N); gIn = new Int16Array(N); bIn = new Int16Array(N);
   let ng = 0, nb = 0; const fails = [0, 0, 0, 0];
   gCum = [0]; bCum = [0]; gOut = []; bOut = []; failCum = [[0, 0, 0, 0]];
@@ -2098,17 +2102,7 @@ function initRun(d) {
   const real = SCH.real, hrs = (real[R - 1].end - real[0].start) / 3600;
   const durs = D.rounds.flatMap(r => r.calls.map(c => c.e - c.s)).sort((a, b) => a - b), callMed = durs[Math.floor(durs.length / 2)];
   const F = failCum[R];
-  document.getElementById('note').innerHTML = `
-    <p><b>What you're watching.</b> A replay of a real run: the ${esc(D.label.toLowerCase())} brief, <span class="muted">“${esc(D.brief)}”</span>. <b>Step 1, generate:</b> every round, ${D.parallel} Claude calls run side by side, each a fresh one-shot prompt with the brief, “propose ${D.perCall} designs”, and ${D.slots} titles drawn at random from all earlier ideas, under “make yours different from these”. The first round has no history.</p>
-    <p><b>Step 2, judge.</b> When all ${D.parallel} calls are done, Codex judges the round's ${D.parallel * D.perCall} cards in two calls of 16 made side by side: the two judge machines. Each call is one-shot, like the generators: it sees the brief, the ${D.products.length} real products already sold for it and its 16 cards, nothing else, and asks four things of each card. <b>Asked-for:</b> does it do what they asked (whole, part, off)? <b>Works:</b> could it be built from its parts, and would it work (yes, doubtful, no)? <b>New:</b> is it unlike every known product found (new, variant, same)? <b>Quality:</b> how well does it do its own job (1–5)? ${STRICT ? 'In this run a card was <b>good</b> only if it passed all four (works yes, quality 3 or more): the rule before 19 Nov 2026.' : 'A card is <b>good</b> if it is on brief, not impossible and not already made: not off, works not no, new. Quality only ranks the good ones.'} Bad cards aren't thrown away: they stay in the pile, and later calls are shown them like any other.</p>
-    <p><b>This run.</b> ${N.toLocaleString()} ideas in ${R} rounds, about ${hrs.toFixed(1)} hours; ${gCum[R]} good (${Math.round(gCum[R] / N * 100)}%). Of the bad ones, ${F[1]} failed “works”, ${F[2]} failed “new”${STRICT ? ` and ${F[3]} failed quality` : ''}; ${F[0]} were off the brief (a card can fail several). A Claude call took about ${Math.round(callMed)} s; judging a round took about ${Math.round(JMED / 60)} minutes. After every ~96 ideas the ideas were also sorted into families, the next step.</p>
-    <p><b>Step 3, sort into families</b>. Once there are ${D.settings ? D.settings.firstSort : 100} ideas, Codex reads them all and writes one rule for what makes two designs different families, with a same-family and a different-family example, and lists the first families. The rule then never changes. Every ${D.settings ? D.settings.sortEvery : 96} new ideas, Codex files them into the existing families, ${D.settings ? D.settings.fileChunk : 30} per call; an idea that fits none goes to “none of these”. When that bin reaches ${D.settings ? D.settings.noneLimit : 20}, Codex makes new families from it and files it again. Families are never merged or split. A family is <b>good</b> if it holds at least one good idea. The pile stops after ${D.settings ? D.settings.patience : 200} ideas with no new good family: here, “${esc(D.stopped || '')}”, with ${EV.length ? EV[EV.length - 1].families : 0} families, ${EV.length ? EV[EV.length - 1].good : 0} good.</p>
-    ${D.rule ? `<p class="muted"><b>This run's rule:</b> “${esc(D.rule.rule)}” Same family: “${esc(D.rule.same.a)}” and “${esc(D.rule.same.b)}” (${esc(D.rule.same.why)}) Different: “${esc(D.rule.different.a)}” and “${esc(D.rule.different.b)}” (${esc(D.rule.different.why)}) Hover a family box for its definition.</p>` : ''}
-    ${D.measure ? `<p><b>Step 4, the grid</b>. After the pile stops (and a final check sort that only reports), Codex measures every idea again, on two axes fixed before any ideas existed: <i>${esc(D.measure.axes[0].n.toLowerCase())}</i> and <i>${esc(D.measure.axes[1].n.toLowerCase())}</i>. It reads the ideas in batches of 60 and lists the values each axis takes, merges the lists with no cap, then files every idea and the ${D.measure.products.length} real products (30 per call). Here that gave ${D.measure.how.length} × ${D.measure.what.length} values. That is too fine to see gaps, so each axis is compressed into a ladder of broader levels (${[D.measure.how.length, ...D.measure.ladder[0]].join(', ')} across; ${[D.measure.what.length, ...D.measure.ladder[1]].join(', ')} down) and the run carries on with ${D.measure.level.replace('x', ' × ')}. The pile's families aren't used here: the grid is a separate measure.</p>` : ''}
-    ${D.after && D.after.dr ? `<p><b>Step 5, after the stop</b>. The pile stops once ${D.after.patience} ideas in a row add no new good family (the families chart). ${D.after.cellDr ? `The arms are counted from the pile's own stop, idea ${D.after.dr.ideas.toLocaleString()}: everything the pile found up to there counts as found before. They were started, and prompted, from idea ${D.after.cellDr.toLocaleString()}, where ${D.after.patience} ideas in a row put no good idea in a new cell of the grid; more of the same was run again from the stop.` : `The arms start once ${D.after.patience} ideas in a row put no good idea in a new cell of the grid: here at idea ${D.after.dr.ideas.toLocaleString()}${D.after.dr.ideas > D.after.pileEnd ? `, after ${(D.after.dr.ideas - D.after.pileEnd).toLocaleString()} more ideas of plain piling (shown before the arms)` : ''}.`} From there, ${AF && AF.arms.length === 4 ? 'four' : 'three'} arms spend the same ${Math.round(D.after.budget / 1000)}K Claude tokens each: <b>More of the same</b>, the pile continued, as the baseline; <b>Fill the gaps</b>, where Claude aims each design at an empty cell; <b>Novelty cells</b>, the pile's own prompt shown the covered cells instead of 24 random titles${D.after.fam ? '; and <b>Novelty families</b>, the pile\'s prompt shown the families found so far' : ''}. Codex judges all the arms' ideas together, shuffled${D.after.rejudged ? '' : ' (for this run, only fill the gaps and the pile were judged together)'}. A <b>new good cell</b> is a cell with a good idea that had none when the arms started. The arms ran one after another; they are shown side by side.</p>` : ''}
-    ${D.refiled ? `<p><b>This run was re-judged and re-filed partway through</b> (the 14 Nov change to the judge), so its first family sort comes late, at ${EV[0] ? EV[0].ideas : '?'} ideas.</p>` : ''}
-    ${D.guessedCalls ? `<p class="muted">${D.guessedCalls} generate call${D.guessedCalls > 1 ? 's are' : ' is'} missing from this run's call log; ${D.guessedCalls > 1 ? 'their' : 'its'} timing and history are guessed.</p>` : ''}
-    <p class="muted">The run kept each idea's final family and the family count after each filing (${D.famsFrom === 'log' ? 'from its log' : 'dated by each family’s earliest member'}), not every filing call, so the order is rebuilt: an idea that sat in “none” and was later filed into an older family shows as filed straight away. Codex's calls weren't logged with their times, so the judge's timing is estimated from the gaps between rounds. Codex returns a call's 16 verdicts at once; the stamps land one by one only so you can follow them. Cards are named in order, A–Z, AA–ZZ, then AAA (the last is ${nameOf(N - 1)}). Hover a card for its text and verdict; click to pin it. One timeline: the notches under the slider mark where each step starts (keys 0–5 jump there), and playback pauses briefly at each. Click a small panel to peek at it; Play, a drag or Esc goes back. Space plays and pauses; the arrow keys step a round in the pile, then step to step.</p>`;
+  noteKey = null;
   syncSpeed(); syncPlay(); resize(); layoutNotches();
   if (!started) { started = true; requestAnimationFrame(t => { last = t; tick(t); }); }
 }
