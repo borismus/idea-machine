@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+  <meta name="robots" content="noindex, nofollow">
+  
+  
+  <title>When the idea machine runs dry | Boris Smus</title>
+
+  <meta charset='utf-8' />
+  <meta name='viewport' content='width=device-width, initial-scale=1' />
+
+  <meta name="description" content="Ask almost any LLM to pick a random number between one and ten, and it'll pick seven. Ask a person the same question and expect a far greater variety of answers: seven is still the top choice, but only about a third will pick it. The models have learned the favorite but lost the spread. Ask a model for an invention, and you get the equivalent of seven: the sensible version of the obvious thing, and often one you can already buy. But a model never gets tired of answering your questions. If you tell it to get past the sevens, it eventually gets to the threes and the nines. With single digit integers, it's easy to know when you've seen them all. Less so with ideas. I looped an LLM to propose new ideas ad nauseam, until reaching a point of diminishing returns, then tried three approaches of pushing idea generation further. This is an idea machine, and here's what the overall process looks like: One whole run of the idea machine, on the hose sprinkler toy I had a lot of fun building this pipeline and the visualizer that brings it to life, and wanted to share both the idea generation approach and visualization with you. But "new" and "good" here are just Codex's opinion of Claude's ideas, and I don't know whether they match what real people think. That's where I would really appreciate your help!" />
+  <meta name="author" content="Boris Smus" />
+  <link rel="canonical" href="https://smus.com/when-the-idea-machine-runs-dry/" />
+
+  
+  
+  <!-- Twitter -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="When the idea machine runs dry" />
+  <meta name="twitter:description" content="Ask almost any LLM to pick a random number between one and ten, and it'll pick seven. Ask a person the same question and expect a far greater variety of answers: seven is still the top choice, but only about a third will pick it. The models have learned the favorite but lost the spread. Ask a model for an invention, and you get the equivalent of seven: the sensible version of the obvious thing, and often one you can already buy. But a model never gets tired of answering your questions. If you tell it to get past the sevens, it eventually gets to the threes and the nines. With single digit integers, it's easy to know when you've seen them all. Less so with ideas. I looped an LLM to propose new ideas ad nauseam, until reaching a point of diminishing returns, then tried three approaches of pushing idea generation further. This is an idea machine, and here's what the overall process looks like: One whole run of the idea machine, on the hose sprinkler toy I had a lot of fun building this pipeline and the visualizer that brings it to life, and wanted to share both the idea generation approach and visualization with you. But "new" and "good" here are just Codex's opinion of Claude's ideas, and I don't know whether they match what real people think. That's where I would really appreciate your help!" />
+  <meta name="twitter:image" content="https://smus.com/when-the-idea-machine-runs-dry/pile-examples.png" />
+
+  <!-- Facebook -->
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://smus.com/when-the-idea-machine-runs-dry/" />
+  <meta property="og:title" content="When the idea machine runs dry" />
+  <meta property="og:description" content="Ask almost any LLM to pick a random number between one and ten, and it'll pick seven. Ask a person the same question and expect a far greater variety of answers: seven is still the top choice, but only about a third will pick it. The models have learned the favorite but lost the spread. Ask a model for an invention, and you get the equivalent of seven: the sensible version of the obvious thing, and often one you can already buy. But a model never gets tired of answering your questions. If you tell it to get past the sevens, it eventually gets to the threes and the nines. With single digit integers, it's easy to know when you've seen them all. Less so with ideas. I looped an LLM to propose new ideas ad nauseam, until reaching a point of diminishing returns, then tried three approaches of pushing idea generation further. This is an idea machine, and here's what the overall process looks like: One whole run of the idea machine, on the hose sprinkler toy I had a lot of fun building this pipeline and the visualizer that brings it to life, and wanted to share both the idea generation approach and visualization with you. But "new" and "good" here are just Codex's opinion of Claude's ideas, and I don't know whether they match what real people think. That's where I would really appreciate your help!" />
+  <meta property="og:image" content="https://smus.com/when-the-idea-machine-runs-dry/pile-examples.png" />
+  <meta property="article:published_time" content="2026-12-08" />
+
+  <!-- Mastodon -->
+  <link rel="me" href="https://mastodon.social/@borismus">
+
+  <!-- Icons -->
+  
+  
+  
+  
+
+  <!-- Styles -->
+  <link
+  href='https://fonts.googleapis.com/css?family=Roboto+Condensed:300|Open+Sans+Condensed:700|Source+Serif+Pro:400,700|Inconsolata' rel='stylesheet' type='text/css'>
+  <link rel='stylesheet' href='style.css'>
+  
+
+  <!-- Feed -->
+  <link href="https://smus.com/atom.xml" rel="alternate" title="Boris Smus" type="application/atom+xml"/>
+<style>
+  .draft-note { font: 14px/1.4 -apple-system, system-ui, sans-serif; background: #fff3c4; color: #5a4500;
+    text-align: center; padding: 8px 16px; }
+</style>
+</head>
+<body>
+<header>
+  <div id='title'>
+    <h1><a href='https://smus.com/'>Boris Smus</a></h1>
+  </div>
+  <nav role='navigation'>
+    <a href='https://smus.com/about/' >About</a>
+    <a href='https://smus.com/blog/' >Blog</a>
+    <a href='https://smus.com/books/' >Books</a>
+    <a href='https://smus.com/projects/' >Projects</a>
+  </nav>
+</header>
+
+<div class='draft-note'>Draft, not yet published. Please don't share.</div>
+<section id='main'>
+  <article>
+    <a href='https://smus.com/when-the-idea-machine-runs-dry'><h1 class='title'>When the idea machine runs dry</h1></a>
+    <div class='body'>
+      <p>Ask almost any LLM to pick a random number between one and ten, and it'll pick seven. Ask a person the same question and expect a far greater variety of answers: seven is still the top choice, but only about a third will pick it. The models have learned the favorite but lost the spread.</p>
+<p>Ask a model for an invention, and you get the equivalent of seven: the sensible version of the obvious thing, and often one you can already buy. But a model never gets tired of answering your questions. If you tell it to get past the sevens, it eventually gets to the threes and the nines. With single digit integers, it's easy to know when you've seen them all. Less so with ideas.</p>
+<p>I looped an LLM to propose new ideas ad nauseam, until reaching a point of diminishing returns, then tried three approaches of pushing idea generation further. This is an idea machine, and here's what the overall process looks like:</p>
+<video src="idea-machine-replay.mp4" poster="idea-machine-replay-poster.jpg" autoplay muted loop playsinline controls></video>
+
+<p><em>One whole run of the idea machine, on the hose sprinkler toy</em></p>
+<p>I had a lot of fun building this pipeline and the visualizer that brings it to life, and wanted to share both the idea generation approach and visualization with you. But "new" and "good" here are just Codex's opinion of Claude's ideas, and I don't know whether they match what real people think. That's where I would really appreciate your help!</p>
+<!--more-->
+
+<h1>Interlude: human reader, please lend a hand</h1>
+<p>Before I explain how the idea machine works, allow me to ask you a favor, dear reader: please do a short quiz!</p>
+<p>One participant in the pilot asked for a portable electric drum kit he could play outdoors. I'll show you twelve ideas generated by the idea machine, picked at random from different stages. Put yourself in this drummer's shoes and choose the three you'd most want, and if you like, the three you'd want the least. Then I'll show you where each one came from. It takes about a minute, and it's anonymous.</p>
+<p><a href="https://borismus.github.io/idea-machine/quiz/">Pick yours →</a></p>
+<p>It works best if you pick before reading on.</p>
+<h1>What I learned from a pilot study</h1>
+<p>In my <a href="https://smus.com/everything-fits-in-a-zwicky-box/">last related post</a>, I wrote about my initial foray into using LLM-generated Zwicky boxes to produce concepts for a new kind of foiling electric boat. After that experiment, I decided to try something similar for people less steeped in Zwicky boxes. Here's the pilot study that resulted:</p>
+<p>I summoned two separate LLM designers: one armed with Zwicky's morphological analysis (condition: box), the other a plain conversation (condition: chat). Each of them separately produced a set of ideas that they would recommend. I asked friends and family to write up invention briefs based on something they wish existed that they couldn't just buy. Most briefs were related to personal hobbies, ranging from portable drum kits to climbing stick clips to staying dry while biking. I ran these briefs through both LLM designers, then had participants react to the AI generated designs. Their reactions fed back to the respective AI designers. After three rounds of this, participants rated their top 3 and bottom 3 designs. Later I revealed the Zwicky box that the LLM produced and guided the participants to use the Zwicky box to generate new ideas.</p>
+<p>In the pilot with four people, chat made eight of their twelve most-wanted designs, and the box made four; the least wanted were split evenly between the two. Chat got good by staying safe, and the box got different by wandering. Neither got both: the quality-diversity tradeoff. Here are some meta-learnings from the pilot:</p>
+<ul>
+<li><strong>Duplicates</strong>: both designers kept proposing the same few things, often something that already exists. Learning: generate far more ideas than you show, filter them by quality, and group them into families before showing them.</li>
+<li><strong>Attention</strong>: people can't read 24 cards. Learning: show one idea per family, not every idea.</li>
+<li><strong>Pictures:</strong> people fixated on them, especially when they are physically impossible or awkward looking. Learning: before showing a picture, we check that it matches its description. (In the idea machine, this is still often imperfect, but I kept them here because it's far faster to react to an image than to a wall of text.)</li>
+<li><strong>Think outside the box</strong>: the way the Zwicky box was designed ultimately constrained the output of the box condition, while the chat condition was totally free to ideate. Learning: don't introduce the Zwicky box too early.</li>
+</ul>
+<p>Rather than multiple rounds of generation and human feedback like I had in the pilot, the idea machine does a bunch of work up-front, enumerating as many ideas as possible until the idea fountain slows to a trickle. It then organizes ideas into groups of related ideas called families, and then tries to generate some more.</p>
+<p>I ran the idea machine on ten invention briefs, including those from the pilot. Two never reached diminishing returns: the fidget toy and the climbing stick clip were still finding new families when I paused them (at 3000+ and 2000+ ideas respectively), so the results below cover the other eight. Most specific examples that follow come from a hose-powered sprinkler toy, a brief I wrote with my kids.</p>
+<p><img alt="Six families of hose sprinkler toys" src="pile-examples.png" />
+<em>Six families of hose sprinkler toys.</em></p>
+<p>Ultimately the goal for this idea machine is to create concepts that are different but still good enough, and cover as much of the design space as possible.</p>
+<h1>Idea families and diminishing returns</h1>
+<p>Here's an overview of the idea family generation process:</p>
+<p><img loading="lazy" alt="How the idea pile works, and the four arms that keep going after it stops" src="idea-pile-process.svg" />
+<em>Claude proposes eight ideas at a time. Codex judges each one and files it into a family, and every so often names new families for the ideas that fit none. When two hundred ideas in a row bring no new family with a good idea in it, the pile stops, and four arms try to keep going from there.</em></p>
+<h2>Judging different-but-good</h2>
+<p>What constitutes different-but-good? An idea is good if it fits the brief, is feasible, and is novel. Codex judges what Claude proposes, so no model grades its own work. Here are the judging criteria:</p>
+<ol>
+<li>Asked-for: does it do what was asked? Whole, part, or off.</li>
+<li>Works: could it be built, and would it work? Yes, doubtful, or no.</li>
+<li>Novel: is it unlike every real product the research found? Novel, a variant, or the same.</li>
+<li>Quality, 1–5: a judgment score to rank only those ideas that pass the first three criteria.</li>
+</ol>
+<h2>Sorting into families</h2>
+<p>After 100 ideas, Codex writes a rule for what makes two ideas different families, and produces the first families. From then on, every idea, good or not, is filed into one of them, or into "none" if nothing fits.</p>
+<p>The hose powered sprinkler toy rule grouped toys by "primary operating arrangement: the essential way the child carries, controls or uses the toy, and the main motion-and-water cycle that creates the play experience".</p>
+<p>Every hundred new ideas, Codex files each one into an existing family by number, thirty at a time. If no definition truly fits, or the model is unsure, it files the idea under 0 ("none"). When twenty or more ideas are sitting in "none", Codex names new families for them that don't repeat or overlap the existing ones.</p>
+<h2>Reaching diminishing returns</h2>
+<p>After we generate two hundred ideas without creating a new family that holds a good idea, we stop. This is meant as a point of diminishing returns, not complete exhaustion of all ideas.</p>
+<p><img loading="lazy" alt="Good families found as the pile grew for all ten briefs" src="pile-curves.svg" />
+<em>Good families found as the pile grew for all ten briefs. The dot is the last new family. For eight of them, at least two hundred more ideas brought nothing new, and generation stopped; the fidget toy and the stick clip were still finding families when I paused them.</em></p>
+<p>Two briefs show the extremes of the range. "A 3D printable fidget toy" continued to generate new families after 3,264 ideas, so I paused it before it reached our point of diminishing returns. On the other extreme, I asked for a way to "highlight and annotate a physical book as I read it" and the pile found its last new family at idea 320 and stopped at 608. After diminishing returns, only <em>Novelty families</em> found anything new.</p>
+<p><img loading="lazy" alt="How the judge rated families by when they first appeared in the pile, across all eight briefs" src="judge-by-order.svg" />
+<em>How the judge rated families by when they first appeared in the pile, across all eight briefs. Late families are more novel, but fit the request less often and score lower on quality: more diversity, less quality.</em></p>
+<h2>A grid to expand the idea space</h2>
+<p>Two of the arms below involve a grid, inspired by the Zwicky boxes I wrote about in the previous post. This Zwicky box has two fixed axes: what kind of thing it is × how it works. And because there are just two axes, we can present this as a 2D grid that is easy to understand. To create this grid, we take the entirety of the idea pile and come up with values for both the <em>what</em> and <em>how</em> via LLM. The resulting grid is sparse, but we can merge similar rows and columns until it's small enough that there are productive-looking gaps inside it:</p>
+<p><img loading="lazy" alt="The hose sprinkler's grid" src="grid-compress.svg" />
+<em>The hose sprinkler's grid. As first sorted, it's 250 ways of working by 199 kinds of thing, and only 659 of its 49,750 cells hold an idea. After merging similar rows and columns, it's 13 by 13, and 119 of its 169 cells hold ideas.</em></p>
+<p>A gap corresponds to a combination of <em>how</em> and <em>what</em> that hasn't been tried yet, where no real product sits. The sprinkler's grid has 35 gaps of 169 cells, for example, the Track and maze playsets (what) × Elastic storage and recoil (how) gap generated this Wind-Up Water Wheel Drag Strip:</p>
+<p><img loading="lazy" alt="Wind-Up Water Wheel Drag Strip: a hose-driven water wheel winds up a launcher that sends a toy car under spray arches" src="example-windup-water-wheel-strip.png" />
+<em>Directionally useful, but note the Escherian gears.</em></p>
+<h2>Arms for squeezing out more ideas</h2>
+<p>After we've hit diminishing returns from our original idea generator, how can we be sure that we haven't missed anything important? At this point the pipeline runs four arms to try to generate more different but good-enough ideas:</p>
+<ol>
+<li><strong>More of the same</strong>: the control. Keep piling ideas the same way we have been so far.</li>
+<li><strong>Fill the gaps</strong>: pick a random gap of the grid and ask for ideas that fit inside. This borrows from <a href="https://arxiv.org/abs/1504.04909">MAP-Elites (Mouret &amp; Clune)</a>, which keeps the best solution in each cell of a grid of behaviors.</li>
+<li><strong>Novelty cells</strong>: show the model which cells already have good ideas, and ask for something outside those cells.</li>
+<li><strong>Novelty families</strong>: show the model the families found so far, and ask for ideas that don't belong in one of them.</li>
+</ol>
+<p>The last two are <a href="https://www.cs.ucf.edu/eplex/papers/lehman_ecj11.pdf">novelty search (Lehman &amp; Stanley)</a>, which rewards novelty over goal maximization. One uses the grid as its measure of difference, the other uses the families. Every arm gets the same Claude budget <em>Fill the gaps</em> originally used, or about 90k tokens per request. (Building the grid and the family list cost extra tokens, which aren't included in this comparison.)</p>
+<p>All of these methods are adjacent to quality-diversity search, which looks for a collection of answers that are good and varied rather than one best answer. A relative of the idea machine is <a href="https://qdaif.github.io/">QDAIF</a>, where a language model generates candidates, and then judges them on the basis of 1) how good each one is and 2) where it sits on fixed axes, trying to maximize spread across the space.</p>
+<h2>Sorting everything again</h2>
+<p>Once every arm spends its budget, the pipeline sorts everything again from scratch: the pile and all four arms' good ideas, shuffled together, with a fresh rule for what makes two families different. The sorter doesn't know where any ideas came from.</p>
+<h1>The results</h1>
+<p>Asking for <em>More of the same</em> (the control) found 10 new families across eight briefs. Each way of steering found more: 13 for <em>Novelty cells</em>, 29 for <em>Fill the gaps</em> and 43 for <em>Novelty families</em>.</p>
+<p><img loading="lazy" alt="New families found after diminishing returns by each arm, with the same Claude budget for each of the eight briefs" src="results-new-families.svg" />
+<em>New families found after diminishing returns by each arm, with the same Claude budget for each of the eight briefs. No single arm wins every brief.</em></p>
+<p><img loading="lazy" alt="Every idea the four arms made after the stop, judged together without the judge knowing which arm made which, across all eight briefs" src="judge-by-arm.svg" />
+<em>Every idea the four arms made after the stop, judged together without the judge knowing which arm made which, across all eight briefs. </em><em>Novelty families</em><em> made the most novel ideas, and the ones that least often fit the request or work. </em><em>More of the same</em><em> scores best on everything except Novelty.</em></p>
+<p>Each arm wins on the yardstick it aims at. Counted on the grid, <em>Fill the gaps</em> put good ideas in 92 new cells across eight briefs, <em>Novelty cells</em> 50, <em>More of the same</em> 15 and <em>Novelty families</em> 7. Counted on families, <em>Novelty families</em> jumps from last to first. A quarter of its good ideas fit nowhere on the grid's axes, so the grid can't see them.</p>
+<p>And the arms found different things. Of the 83 new families across all eight briefs, only 11 were found by more than one arm, and 54 hold a single idea: a long tail, not a few big finds. The honest answer to "which arm?" is: run more than one. They barely overlap, so if you can afford two runs, make them different arms.</p>
+<h1>Future work</h1>
+<p><strong>Better axes.</strong> I fixed the grid's two axes in advance: how it works × what kind of thing it is. For the sprinkler toy, ideas spread over most of the grid. For the drum kit, 95% of ideas worked the same way (a sensor detects the hit), so the grid was effectively one row, and its gaps were all about mechanism. The fix is to choose the axes from the pile, the way families are dynamically chosen: pick the two that spread the ideas most evenly.</p>
+<p><strong>Fit the method to the brief.</strong> The fidget toy's brief was so open that we never reached diminishing returns, while the book highlighter was perhaps too narrow. Would a more robust up-front calibration interview with the brief provider be able to help here?</p>
+<p><strong>More briefs.</strong> If there's something you wish existed and can't buy, send me a brief. If it's interesting, I'll run it on my spare tokens and share what the machine finds.</p>
+<p><strong>Grounding.</strong> In the <a href="https://smus.com/everything-fits-in-a-zwicky-box/">last post</a> I borrowed the naval architects' design spiral: a design goes round the same stations again and again, each lap tighter and more numerical than the last. The idea machine works the outermost lap, where every idea is still a paragraph and almost anything fits. That lap decides which directions you ever get to explore, which is why it's worth doing widely. But it ends with a menu of directions, not a design. Once you pick one, the real work begins: the inner laps, grounding it in whatever domain it lives in until it's something you could actually build.</p>
+<h1>Closing</h1>
+<p>Back to the LLM's affinity for seven. But if you only ever get seven, you never see the threes and nines. The idea machine can dig up the stragglers. Whether anyone wants them is a different question, and one Codex can't answer, hence the quiz. Do people want what the model thinks of first, or the stragglers?</p>
+<p>My guess is that readers will prefer the early families most and the after-the-stop families least. I'm also slightly concerned that y'all aren't that into portable drum kits. But anyway, if you haven't yet, <a href="https://borismus.github.io/idea-machine/quiz/">take the quiz</a>. I'll update this post with a first look at 10 responses and if we get there, a meatier one at 50.</p>
+<p>If you want to look at a whole pile, every idea, family and arm for all eight briefs is in the <a href="https://borismus.github.io/idea-machine/viewer/">replay viewer</a>. Thanks for reading. As always, I'd love to hear your thoughts.</p>
+    </div>
+    
+    <div class='subfooter'>
+      <div class='tombstone'>▪</div>
+      <time class='published'>December 8, 2026</time>
+    </div>
+  </article>
+</section>
+
+
+
+
+
+
+
+<footer>
+  <div>
+    © Copyright 2005–2026 Boris Smus.
+  </div>
+  <nav role="footer">
+    <a href='https://smus.com/atom.xml'>RSS</a>
+    <a style="display: none" rel="me" href="https://mastodon.social/@borismus">Mastodon</a>
+  </nav>
+</footer>
+
+<!-- Syntax highlighting for code (only for tagged code blocks). -->
+
+<!-- Lightning builder error check. -->
+
+<!-- Google tag (gtag.js) -->
+
+
+
+
+</body>
+</html>
