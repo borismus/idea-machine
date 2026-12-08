@@ -72,5 +72,10 @@ It also works in an iframe (it then posts its height to the parent, and the pinn
 - **When.** At 50 first deals (the number the post promises), and not before for anything but checking the pipeline.
 - **Exploratory, labelled as such.** Rates per way of steering within "after the stop"; pick rate against the card's
   Codex quality; picture effects.
+- **Two optional questions (added 8 Dec 2026, before launch).** After the bottom step and before the reveal: what
+  mattered most in the top three (does what he asked / would actually work / surprising / fun, I'd want one), and
+  whether the reader plays drums (yes / a little / no). Exploratory: what readers say mattered, by the bands they
+  picked from, set beside the judge's criteria; and band rates for drummers against non-drummers, to see whether
+  people outside the brief pick differently.
 - **Limits, said in the write-up.** Readers aren't the person who asked; blog readers skew technical; early kinds are
   also big kinds (that is what early means here).

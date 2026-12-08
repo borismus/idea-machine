@@ -20,7 +20,9 @@ the same URL. (A *new* deployment gets a new URL, and the page would need the ne
 
 **What a row holds:** time, `top` or `bottom`, the vote's id (pairs a bottom row with its top row), the deck and its
 version, the reader's random browser id, the 12 cards shown (in order), the picks (best first for `top`), whether
-the bottom step was skipped, and whether it was a test. Nothing else: no IP address, no name, no email.
+the bottom step was skipped, and whether it was a test. An `about` row (optional, after the bottom step) holds instead
+what mattered most in the top three (`asked`, `works`, `surprise` or `fun`) and whether the reader plays drums (`yes`,
+`bit` or `no`), either of which may be blank; it shares the vote's id. Nothing else: no IP address, no name, no email.
 
 **Limits:** Apps Script handles a modest number of requests at once; a burst of traffic can drop some votes (the page
 doesn't retry). Anyone can post to the URL; the script rejects anything that isn't shaped like a vote, and repeat or

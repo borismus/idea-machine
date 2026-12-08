@@ -48,39 +48,27 @@ canvas { display: block; width: 100%; height: 100%; cursor: default; }
 .tip img.pic { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #fff; margin: 2px 0 8px; border: 1px solid var(--line); }
 /* view 5: one family in detail, over a dark backdrop: a large picture, its carousel, and the idea's text */
 .fd { position: fixed; inset: 0; z-index: 20; background: rgb(4 12 24); display: flex; align-items: center; justify-content: center; padding: 2vh 2vw; }
-.fd-box { width: min(1560px, 96vw); max-height: 96vh; display: flex; flex-direction: column; gap: 12px; color: var(--fg); font: 14px/1.45 var(--body-font); }
-.fd-head { display: flex; flex-direction: column; gap: 4px; padding-right: 52px; height: 112px; overflow: hidden; flex: none; }
-.fd-nav { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; }
-.fd-head h2 { font: 700 34px/1.05 var(--ui-font); color: var(--accent); margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fd-head p { margin: 0; color: var(--muted); max-width: 120ch; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.fd-body { display: flex; gap: 18px; min-height: 0; align-items: flex-start; }
-.fd-left { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-/* the picture frame has a fixed size, so the arrows anchored to it stay put whatever the picture or the text */
-.fd-filter { height: 28px; display: flex; align-items: center; font-size: 13px; color: var(--muted); flex: none; }
-.fd-filter .chip { color: var(--accent); border: 1.5px solid var(--accent); padding: 3px 8px; }
-.fd .fd-filter button { padding: 2px 8px; font-size: 12px; margin-left: 4px; }
-.fd-stage { position: relative; display: flex; align-items: center; justify-content: center; background: rgb(255 255 255 / .04); border: 1.5px solid var(--line); height: calc(96vh - 330px); min-height: 220px; flex: none; }
+.fd-box { width: min(1560px, 96vw); height: 94vh; display: flex; flex-direction: column; gap: 12px; color: var(--fg); font: 15px/1.45 var(--body-font); }
+.fd-nav { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; padding-right: 52px; flex: none; }
+.fd-body { display: flex; gap: 22px; min-height: 0; flex: 1 1 auto; }
+/* the family's one picture, as large as the box allows */
+.fd-stage { position: relative; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: center; background: rgb(255 255 255 / .04); border: 1.5px solid var(--line); }
 .fd-stage img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; background: #fff; }
-.fd-none { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); border: 2px dashed var(--muted); font-size: 16px; padding: 0 70px; }
-.fd-card { display: flex; flex-direction: column; gap: 12px; max-width: 70ch; color: var(--fg); }
-.fd-card b { font: 700 30px/1.1 var(--ui-font); color: var(--accent); } .fd-card span { font-size: 16px; line-height: 1.5; } .fd-card em { color: var(--muted); font-size: 12px; font-style: normal; }
 .fd-stage.flagged { border: 2px dashed var(--accent); }
-.fd-thumbs { display: flex; gap: 10px; justify-content: center; height: 104px; flex: none; }
-.fd-thumbs button span { display: block; padding: 6px; font: 11px/1.3 var(--body-font); color: var(--fg); text-align: left; }
-.fd-thumbs button { padding: 0; width: 132px; aspect-ratio: 4 / 3; border: 2px solid var(--line); background: rgb(255 255 255 / .06); cursor: pointer; overflow: hidden; color: var(--muted); font: 11px var(--body-font); }
-.fd-thumbs button img { width: 100%; height: 100%; object-fit: contain; background: #fff; display: block; }
-.fd-thumbs button[aria-current="true"] { border-color: var(--accent); outline: 2px solid var(--accent); }
-.fd-text { flex: 0 0 380px; max-height: calc(96vh - 150px); overflow: auto; background: var(--panel); border: 1.5px solid var(--line); padding: 14px 16px; }
-.fd-text .n { color: var(--muted); font-size: 12px; }
-.fd-text h3 { font: 700 26px/1.05 var(--ui-font); color: var(--accent); margin: 4px 0 10px; }
-.fd-text p { margin: 0 0 8px; } .fd-text .meta { color: var(--muted); font-size: 12px; }
+.fd-none { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); border: 2px dashed var(--muted); font-size: 16px; padding: 0 70px; }
+.fd-text { flex: 0 0 470px; overflow: auto; background: var(--panel); border: 1.5px solid var(--line); padding: 18px 20px; }
+.fd-text h3 { font: 700 32px/1.08 var(--ui-font); color: var(--accent); margin: 0 0 10px; }
+.fd-text p { margin: 0 0 10px; } .fd-text .meta { color: var(--muted); font-size: 12px; }
+.fd-fam { font-size: 15px; } .fd-fam b { font-family: var(--ui-font); font-size: 18px; color: var(--fg); } .fd-def { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.fd-src { font-size: 15px; } .fd-src i { display: inline-block; width: 12px; height: 12px; margin-right: 7px; vertical-align: -1px; } .fd-src b { font-family: var(--ui-font); font-size: 17px; }
+.fd-how { font-size: 13px; color: var(--muted); }
+.fd-others { font-size: 13px; color: var(--muted); margin: 4px 0 12px; } .fd-others ul { margin: 4px 0 0; padding-left: 18px; } .fd-others li { margin: 2px 0; }
 .fd button { color: var(--fg); background: var(--panel); border: 1.5px solid var(--line); cursor: pointer; font: 700 14px/1 var(--body-font); }
 .fd .fd-famnav { padding: 6px 10px; font-size: 12px; }
 .fd .fd-x { position: fixed; top: 14px; right: 16px; width: 40px; height: 40px; font-size: 22px; }
-.fd .fd-arrow { position: absolute; top: 50%; width: 44px; height: 64px; margin-top: -32px; font-size: 26px; background: rgb(15 61 110 / .85); }
-.fd .fd-prev { left: 8px; } .fd .fd-next { right: 8px; }
 .fd button:disabled { opacity: .3; cursor: default; }
-.fd-map { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.fd-map { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.fd-map summary { cursor: pointer; }
 .fd-map canvas { display: block; margin: 6px 0; max-width: 100%; }
 .fd-map .meta { margin: 0; }
 .fd-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--muted); margin: 2px 0 6px; }
@@ -88,13 +76,14 @@ canvas { display: block; width: 100%; height: 100%; cursor: default; }
 .fd-legend i.sh { background: linear-gradient(90deg, rgba(127,224,255,.5), #7fe0ff); } .fd-legend i.ol { border: 2px solid #fff; box-sizing: border-box; }
 .fd-legend i.pr { background: linear-gradient(135deg, #ff9d7a 45%, transparent 46%); }
 .fd-hover { min-height: 2.6em; color: var(--fg) !important; }
-.fd-judge { margin: 10px 0 12px; padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.fd-judge .vd { font-weight: 600; margin-bottom: 6px; } .fd-judge .vd.good { color: var(--good); } .fd-judge .vd.bad { color: var(--bad); }
-.fd-judge ul { list-style: none; margin: 0 0 8px; padding: 0; font-size: 13px; }
-.fd-judge li { margin: 2px 0; } .fd-judge li span { display: inline-block; width: 1.2em; font-weight: 700; }
+.fd-judge { margin: 12px 0; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.fd-judge .n { color: var(--muted); font-size: 12px; }
+.fd-judge .vd { font: 600 18px/1.3 var(--ui-font); margin: 2px 0 6px; } .fd-judge .vd.good { color: var(--good); } .fd-judge .vd.bad { color: var(--bad); }
+.fd-judge ul { list-style: none; margin: 0 0 8px; padding: 0; font-size: 14px; }
+.fd-judge li { margin: 3px 0; } .fd-judge li span { display: inline-block; width: 1.2em; font-weight: 700; }
 .fd-judge li.ok span { color: var(--good); } .fd-judge li.no, .fd-judge li.na { color: var(--muted); }
 .fd-judge .why { font-size: 13px; color: var(--muted); margin: 0; }
-@media (max-width: 900px) { .fd-body { flex-direction: column; overflow: auto; } .fd-text { flex-basis: auto; width: 100%; max-height: none; } .fd-stage { height: 50vh; } .fd-thumbs button { width: 28%; } }
+@media (max-width: 900px) { .fd-box { height: auto; max-height: 96vh; overflow: auto; } .fd-body { flex-direction: column; } .fd-stage { height: 50vh; flex: none; } .fd-text { flex-basis: auto; width: 100%; } }
 .tip .vd { font-family: var(--ui-font); font-size: 15px; font-weight: 600; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
 .tip .vd.good { color: var(--good); } .tip .vd.bad { color: var(--bad); }
 .tip ul.tests { list-style: none; margin: 4px 0; padding: 0; font-size: 12px; }
@@ -147,17 +136,20 @@ input[type=range] { accent-color: var(--accent); }
     <div class="fd" id="fd" hidden role="dialog" aria-modal="true" aria-label="Family detail">
       <button class="fd-x" id="fdX" type="button" aria-label="Close">×</button>
       <div class="fd-box">
-        <div class="fd-head">
-          <div class="fd-nav"><button class="fd-famnav" id="fdPrevF" type="button">‹ Previous family</button><span id="fdCount"></span><button class="fd-famnav" id="fdNextF" type="button">Next family ›</button></div>
-          <h2 id="fdName"></h2><p id="fdDef"></p>
-        </div>
+        <div class="fd-nav"><button class="fd-famnav" id="fdPrevF" type="button">‹ Previous family</button><span id="fdCount"></span><button class="fd-famnav" id="fdNextF" type="button">Next family ›</button></div>
         <div class="fd-body">
-          <div class="fd-left">
-            <div class="fd-filter" id="fdFilter"></div>
-            <div class="fd-stage" id="fdStage"><button class="fd-arrow fd-prev" id="fdPrev" type="button" aria-label="Previous idea">‹</button><img id="fdImg" alt=""><div class="fd-none" id="fdNone" hidden>No picture yet</div><button class="fd-arrow fd-next" id="fdNext" type="button" aria-label="Next idea">›</button></div>
-            <div class="fd-thumbs" id="fdThumbs"></div>
+          <div class="fd-stage" id="fdStage"><img id="fdImg" alt=""><div class="fd-none" id="fdNone" hidden>No picture yet</div></div>
+          <div class="fd-text">
+            <h3 id="fdTitle"></h3>
+            <p class="fd-fam">Family: <b id="fdName"></b> <span class="fd-def" id="fdDef"></span></p>
+            <p class="fd-src" id="fdSrc"></p>
+            <p id="fdWhat"></p>
+            <div class="fd-judge" id="fdJudge"></div>
+            <p class="meta" id="fdMeta"></p>
+            <p class="fd-how" id="fdHow"></p>
+            <div class="fd-others" id="fdOthers"></div>
+            <details class="fd-map"><summary>Where its ideas sit on the grid</summary><canvas id="fdMap" aria-label="This family's cells on the grid"></canvas><div class="fd-legend"><span><i class="sh"></i>its ideas</span><span><i class="ol"></i>most of its good ideas</span><span><i class="pr"></i>a real product</span></div><p class="meta fd-hover" id="fdMapHover"></p><p class="meta" id="fdMapCap"></p></details>
           </div>
-          <div class="fd-text"><div class="fd-map"><div class="n">Where its ideas sit on the grid</div><canvas id="fdMap" aria-label="This family's cells on the grid"></canvas><div class="fd-legend"><span><i class="sh"></i>its ideas</span><span><i class="ol"></i>most of its good ideas</span><span><i class="pr"></i>a real product</span></div><p class="meta fd-hover" id="fdMapHover"></p><p class="meta" id="fdMapCap"></p></div><div class="n" id="fdN"></div><h3 id="fdTitle"></h3><p id="fdWhat"></p><div class="fd-judge" id="fdJudge"></div><p id="fdHow"></p><p class="meta" id="fdParts"></p><p class="meta" id="fdMeta"></p></div>
         </div>
       </div>
     </div>
@@ -176,6 +168,7 @@ input[type=range] { accent-color: var(--accent); }
 'use strict';
 const W = 1600, H = 900;
 const DATA = '../runs/';
+const VIDEO = /[?&]video\b/.test(location.search); // ?video (viz/replay-video.mjs): no "click" hints, there's nothing to click
 const cv = document.getElementById('stage'), ctx = cv.getContext('2d');
 const tipEl = document.getElementById('tip');
 let D, N, R, cum, tokCum, roundOf, kOf, roundOut, roundCards, scale = 1;
@@ -479,6 +472,11 @@ function buildMeasure() {
 const GSHOW = new Map(), GIMG = new Map(), GPIC = new Map();
 // one tile per family, all of them, in two bands that scroll inside the panel; a click opens that family's detail
 let galHits = [], galOver = null, galScroll = 0, galMaxScroll = 0, galArea = null;
+// the final view's order and filter: by arm (new after the stop first, then the pile's; within each, most good ideas
+// first) or by quality (the judge's 1–5 for the family's best idea); a click on a source in the legend shows only the
+// families with a good idea from it (again: all). galOrder: the families in the order shown, for the detail's ← →.
+let galSort = 'arm', galFilter = null, galOrder = [], galReveal = null; // galReveal: a family to scroll into view
+const famQ = g => Math.max(0, ...g.members.map(m => { const c = cardAt(m.i); return c && c.v ? c.v[1] : 0; }));
 // where a family's good ideas came from, one dot each, in this fixed order: the pile before the stop (neutral, the
 // baseline), the plain pile after it (the same grey, hollow: same process, later), then the three steering arms
 // (hues checked on the panel's #0f3d6e: all pairs apart under colour-blindness, 3:1 contrast or better)
@@ -511,6 +509,17 @@ function galHomes() {
     const h = M.hMap[fc[0] - 1], w = M.wMap[fc[1] - 1]; if (!h || !w) continue;
     const k = h + '.' + w, r = fams[j]; r.n++; r.all.set(k, (r.all.get(k) || 0) + 1); if (VG[i] === 1) r.good.set(k, (r.good.get(k) || 0) + 1);
   }
+  // the arms' ideas aren't the pile's cards: a family's shown ideas from the arms (all of its good ones, for nearly every
+  // new family) are placed by their title, at the cell their arm put them in
+  const AX = D.after, xcell = new Map(), put = (t, h, w) => { if (h && w && !xcell.has(t)) xcell.set(t, h + '.' + w); };
+  if (AX) {
+    for (const arm of ['gap', 'map', 'fam']) for (const x of AX[arm] || []) if (x.l) put(x.t, x.l[0], x.l[1]);
+    (AX.ext || []).forEach((x, j) => { const c = AX.all && AX.all[AX.pileEnd + j]; if (c) put(x.t, c[0], c[1]); });
+  }
+  F.forEach((g, j) => g.members.forEach(m => {
+    const c = m.i < 0 && cardAt(m.i), k = c && xcell.get(c.t); if (!k) return;
+    const r = fams[j]; r.n++; r.all.set(k, (r.all.get(k) || 0) + 1); r.good.set(k, (r.good.get(k) || 0) + 1);
+  }));
   fams.forEach((r, j) => {
     let best = null, bs = null;
     const better = (a, b) => { for (let q = 0; q < a.length; q++) if (a[q] !== b[q]) return a[q] > b[q]; return false; };
@@ -523,7 +532,7 @@ const galCellName = k => { const [h, w] = k.split('.').map(Number), M = D.measur
 const galTile = k => k && /^fam:(\d+)$/.test(k) ? +k.slice(4) : null;
 const galStatus = (g, k) => g.pics && g.pics[k] ? (g.status && g.status[k]) || 'unchecked' : 'none';
 function buildGallery() {
-  GSHOW.clear(); GPIC.clear(); galOver = null;
+  GSHOW.clear(); GPIC.clear(); galOver = null; galReveal = null;
   // exports from before 18 Nov have no good-idea count: count the family's good ideas from the filing, then order
   // the families strongest first
   for (const g of D.goodFams || []) if (g.nGood == null) { let c = 0; for (let i = 0; i < N; i++) if (D.filed[i] === g.f && VG[i] === 1) c++; g.nGood = c || g.members.length; }
@@ -720,7 +729,7 @@ const blueprint = {
     if (!gridOn(S)) {
       // before the pile stops: an empty table frame
       c.strokeStyle = BP.line; c.lineWidth = 1.6; c.strokeRect(G.x, G.y, G.w, G.h);
-      text(c, 'The grid', G.x + 14, G.y + 26, BP.cond(24), BP.line);
+      text(c, numbered('grid', 'The grid'), G.x + 14, G.y + 26, BP.cond(24), BP.line);
       c.strokeStyle = 'rgba(220,233,248,.18)'; c.lineWidth = 1; c.strokeRect(TA.x, TA.y, TA.w, TA.h);
       for (let h = 1; h < nh; h++) { c.beginPath(); c.moveTo(TA.x + h * cw, TA.y); c.lineTo(TA.x + h * cw, TA.y + TA.h); c.stroke(); }
       for (let w = 1; w < nw; w++) { c.beginPath(); c.moveTo(TA.x, TA.y + w * ch); c.lineTo(TA.x + TA.w, TA.y + w * ch); c.stroke(); }
@@ -730,8 +739,8 @@ const blueprint = {
     const ph = S.post, key = ph.key;
     const e = key === 'coarsen' ? easeIO(ph.p) : ['table', 'extend', 'arms', 'verdict', 'result', 'gallery'].includes(key) ? 1 : 0;
     c.strokeStyle = BP.line; c.lineWidth = 1.6; c.strokeRect(G.x, G.y, G.w, G.h);
-    text(c, 'The grid', G.x + 14, G.y + 26, BP.cond(24), BP.line);
-    text(c, 'Codex places every idea by how it works × what kind of thing it is', G.x + 140, G.y + 26, BP.mono(12), BP.dim);
+    text(c, numbered('grid', 'The grid'), G.x + 14, G.y + 26, BP.cond(24), BP.line);
+    text(c, 'Codex places every idea by how it works × what kind of thing it is', G.x + afterTitle(c, numbered('grid', 'The grid')), G.y + 26, BP.mono(12), BP.dim);
     const A = D.after, extN = A && A.dr ? Math.max(0, A.dr.ideas - A.pileEnd) : 0;
     const extF = key === 'extend' ? (extN + FLY) * ph.p : ['arms', 'verdict', 'result', 'gallery'].includes(key) ? extN + FLY : 0, extShown = Math.min(extN, Math.floor(extF));
     const status = { extend: `More piling: +${extShown} of ${extN} ideas`, arms: 'The grid when the arms start', verdict: 'The grid when the arms start', result: 'The grid when the arms start', discover: 'Listing the values on each axis', file: `Placing ${MS.onTable} ideas and ${M.products.length} real products`, split: `Placing ${MS.onTable} ideas and ${M.products.length} real products`, coarsen: `Merging similar rows and columns: ${M.how.length} × ${M.what.length} down to ${M.level.replace('x', ' × ')}`, table: `${M.level.replace('x', ' × ')} cells` }[key] || '';
@@ -839,12 +848,12 @@ const blueprint = {
     if (!S.done || !S.post || S.post.j < postSeg().findIndex(q => q.key === 'arms')) {
       // peeked at before diminishing returns: nothing to show yet
       c.strokeStyle = BP.line; c.lineWidth = 1.6; c.strokeRect(G.x, G.y, G.w, G.h);
-      text(c, 'The arms', G.x + 14, G.y + 26, BP.cond(24), BP.line);
+      text(c, numbered('after', 'The arms'), G.x + 14, G.y + 26, BP.cond(24), BP.line);
       text(c, 'Starts after the stop', G.x + G.w / 2, G.y + G.h / 2, BP.cond(28), BP.dim, 'center'); return;
     }
     c.strokeStyle = BP.line; c.lineWidth = 1.6; c.strokeRect(G.x, G.y, G.w, G.h);
-    text(c, 'The arms', G.x + 14, G.y + 26, BP.cond(24), BP.line);
-    text(c, `${AF.arms.length === 4 ? 'Four' : 'Three'} ways to keep going after the stop, each with the same Claude budget`, G.x + 140, G.y + 26, BP.mono(12), BP.dim);
+    text(c, numbered('after', 'The arms'), G.x + 14, G.y + 26, BP.cond(24), BP.line);
+    text(c, `${AF.arms.length === 4 ? 'Four' : 'Three'} ways to keep going after the stop, each with the same Claude budget`, G.x + afterTitle(c, numbered('after', 'The arms')), G.y + 26, BP.mono(12), BP.dim);
     text(c, { arms: 'Proposing', verdict: 'Codex judges all their ideas together, not knowing which arm made which', result: 'Yellow: a cell with its first good idea' }[key], G.x + G.w - 14, G.y + 50, BP.mono(12), BP.yel, 'right');
     // one stop (20 Nov): no good-cells curve with its own stopping window here; the families chart holds the stop.
     // three tables
@@ -909,8 +918,8 @@ const blueprint = {
     const p = resP(S.t !== undefined ? S.t : tau), shownQ = nq ? Math.min(nq, Math.floor(p / .5 * nq + 1e-9)) : 0;
     const showAt = j => .12 + .7 * j / Math.max(1, n), shownN = items.filter((x, j) => p >= showAt(j)).length;
     c.strokeStyle = BP.line; c.lineWidth = 1.6; c.strokeRect(G.x, G.y, G.w, G.h);
-    text(c, 'Research', G.x + 14, G.y + 26, BP.cond(24), BP.line);
-    text(c, 'Before any ideas: what already exists', G.x + 140, G.y + 26, BP.mono(12), BP.dim);
+    text(c, numbered('research', 'Research'), G.x + 14, G.y + 26, BP.cond(24), BP.line);
+    text(c, 'Before any ideas: what already exists', G.x + afterTitle(c, numbered('research', 'Research')), G.y + 26, BP.mono(12), BP.dim);
     text(c, p < 1 ? `Searching · ${shownN} kept` : `${n} real products${nq ? ` from ${nq} searches` : ''}`, G.x + G.w - 14, G.y + 50, BP.mono(12), BP.yel, 'right');
     // the searches, as they ran
     let x0 = G.x + 14;
@@ -970,8 +979,19 @@ const blueprint = {
     const st0 = F.map(g => galStatus(g, 0)), drawn = st0.filter(x => x !== 'none').length, flagged = st0.filter(x => x === 'flagged').length;
     galHits = [];
     c.strokeStyle = BP.line; c.lineWidth = 1.6; c.strokeRect(G.x, G.y, G.w, G.h);
-    text(c, 'Final families', G.x + 14, G.y + 26, BP.cond(24), BP.line);
-    text(c, 'One last sort of everything: the pile and all four arms. Click a family to open it.', G.x + 190, G.y + 26, BP.mono(12), BP.dim);
+    text(c, numbered('gallery', 'Final families'), G.x + 14, G.y + 26, BP.cond(24), BP.line);
+    text(c, 'One last sort of everything: the pile and all four arms.' + (VIDEO ? '' : ' Click a family to open it.'), G.x + afterTitle(c, numbered('gallery', 'Final families')), G.y + 26, BP.mono(12), BP.dim);
+    if (!VIDEO && n) {
+      // the sort: two words on the title row, the chosen one boxed
+      let rx = G.x + G.w - 14; const f = BP.mono(12);
+      for (const [k, t] of [['quality', 'By quality'], ['arm', 'By arm']]) {
+        c.font = f; const w = c.measureText(t).width + 14, on = galSort === k, over = galOver === 'sort:' + k; rx -= w;
+        c.strokeStyle = on ? BP.yel : over ? BP.line : 'rgba(220,233,248,.25)'; c.lineWidth = on ? 1.5 : 1; c.strokeRect(rx + .5, G.y + 11.5, w - 1, 20);
+        text(c, t, rx + 7, G.y + 26, f, on || over ? BP.yel : BP.line);
+        galHits.push(['sort:' + k, MR({ x: rx, y: G.y + 11, w, h: 21 })]); rx -= 6;
+      }
+      c.font = f; text(c, 'Sort', rx - 4, G.y + 26, f, BP.dim, 'right');
+    }
     const FA = D.finalAll;
     let top = 64;
     if (FA) {
@@ -984,12 +1004,18 @@ const blueprint = {
       const bx = G.x + 14, bw = G.w - 28 - rw - 24, gap2 = 2, unit = (bw - gap2 * (segs.length - 1)) / Math.max(1, all), by = G.y + 38;
       let x = bx, lx = bx;
       segs.forEach(s => {
-        const w = Math.max(2, tot[s] * unit);
+        const w = Math.max(2, tot[s] * unit), dim = galFilter && galFilter !== s;
+        c.globalAlpha = dim ? .3 : 1;
         if (s === 'p') { c.strokeStyle = GAL_COL.p; c.lineWidth = 1.6; c.strokeRect(x + .8, by + .8, Math.max(.4, w - 1.6), 12.4); }
         else { c.fillStyle = GAL_COL[s]; c.fillRect(x, by, w, 14); }
+        if (!VIDEO) galHits.push(['src:' + s, MR({ x, y: by - 2, w: Math.max(6, w), h: 18 })]);
         x += w + gap2;
-        const lab = `${GAL_SRC_NAME[s]} ${tot[s]}`;
-        galDot(c, s, lx, by + 21, 10); text(c, lab, lx + 15, by + 30, BP.mono(11), BP.line); c.font = BP.mono(11); lx += 15 + c.measureText(sc(lab)).width + 22;
+        const lab = `${GAL_SRC_NAME[s]} ${tot[s]}`, over = galOver === 'src:' + s;
+        galDot(c, s, lx, by + 21, 10); text(c, lab, lx + 15, by + 30, BP.mono(11), over ? BP.yel : BP.line); c.font = BP.mono(11);
+        const lw = c.measureText(sc(lab)).width;
+        if (galFilter === s) { c.strokeStyle = BP.yel; c.lineWidth = 1.5; c.beginPath(); c.moveTo(lx + 15, by + 34.5); c.lineTo(lx + 15 + lw, by + 34.5); c.stroke(); }
+        if (!VIDEO) galHits.push(['src:' + s, MR({ x: lx - 3, y: by + 17, w: lw + 21, h: 18 })]);
+        c.globalAlpha = 1; lx += 15 + lw + 22;
       });
       text(c, right, G.x + G.w - 14, by + 12, BP.mono(11), BP.dim, 'right');
       top = 80;
@@ -1011,9 +1037,19 @@ const blueprint = {
       idx.forEach((j, k) => items.push({ j, x: A.x + (k % cols) * (tw + gap), y: y + Math.floor(k / cols) * (th + gap) }));
       y += Math.ceil(idx.length / cols) * (th + gap) + 8;
     };
-    const idxNew = [], idxOld = []; F.forEach((g, j) => (g.isNew ? idxNew : idxOld).push(j));
-    place(`New after the stop · ${idxNew.length}`, 'the pile never found these: every good idea came from an arm', idxNew);
-    place(`The pile's families · ${idxOld.length}`, '', idxOld);
+    const shown = [...F.keys()].filter(j => !galFilter || (galSrc(F[j])[galFilter] || 0) > 0);
+    const only = galFilter ? ` · only families with a good idea from ${galFilter === 'b' ? 'the pile before the stop' : ARM_NAME[galFilter]}` : '';
+    if (galSort === 'quality') {
+      const q = shown.map(j => [j, famQ(F[j])]).sort((a, b) => b[1] - a[1] || F[b[0]].nGood - F[a[0]].nGood || a[0] - b[0]).map(x => x[0]);
+      place(`By quality · ${q.length}`, `the judge's 1–5 for each family's best idea, best first${only}`, q);
+    } else {
+      const idxNew = shown.filter(j => F[j].isNew), idxOld = shown.filter(j => !F[j].isNew);
+      place(`New after the stop · ${idxNew.length}`, `the pile never found these: every good idea came from an arm${only}`, idxNew);
+      place(`The pile's families · ${idxOld.length}`, idxNew.length ? '' : only.replace(/^ · /, ''), idxOld);
+    }
+    galOrder = items.map(it => it.j);
+    if (galReveal != null) { const it = items.find(q => q.j === galReveal); if (it) galScroll = it.y - 8 < galScroll ? it.y - 8 : it.y + th + 8 > galScroll + A.h ? it.y + th + 8 - A.h : galScroll; galReveal = null; }
+    if (!items.length) text(c, 'No family here', A.x, A.y + 30, BP.mono(12), BP.dim);
     const total = y, maxScroll = Math.max(0, total - A.h); galScroll = clamp(galScroll, 0, maxScroll); galMaxScroll = maxScroll;
     const sy = A.y - galScroll;
     c.save(); c.beginPath(); c.rect(A.x - 2, A.y, A.w + 4, A.h); c.clip();
@@ -1034,7 +1070,7 @@ const blueprint = {
       if (vh > 4) galHits.push(['fam:' + it.j, MR({ x, y: vy, w: tw, h: vh })]);
       c.fillStyle = over ? 'rgba(255,212,71,.06)' : g.isNew ? 'rgba(220,233,248,.09)' : 'rgba(220,233,248,.05)'; c.fillRect(x, ty, tw, th);
       c.strokeStyle = over ? BP.yel : g.isNew ? BP.line : BP.dim; c.lineWidth = over || g.isNew ? 1.6 : 1; c.strokeRect(x + .5, ty + .5, tw - 1, th - 1);
-      const cnt = `${g.nGood || nm} good`, cf = BP.mono(11); c.font = cf; const cw = c.measureText(cnt).width, nf = BP.cond(16);
+      const cnt = galSort === 'quality' ? `${famQ(g)}/5` : `${g.nGood || nm} good`, cf = BP.mono(11); c.font = cf; const cw = c.measureText(cnt).width, nf = BP.cond(16);
       // the name on up to two lines, the first one beside the count
       const nl = wrap(g.name, nf, tw - 22 - cw, 2); nl.forEach((t, q) => text(c, t, x + 8, ty + 19 + q * 17, nf, over ? BP.yel : BP.line));
       text(c, cnt, x + tw - 8, ty + 18, cf, BP.yel, 'right');
@@ -1080,6 +1116,15 @@ const blueprint = {
   },
   banner(c, b, a) {
     c.globalAlpha = a;
+    if (VIDEO) {
+      // the video: about three times the size, in the middle of the stage, over a dimmed stage
+      c.fillStyle = `rgba(6,24,46,${.55 * a})`; c.fillRect(0, 0, W, H); c.globalAlpha = a;
+      const w = 1240, h = 300, x = W / 2 - w / 2, y = H / 2 - h / 2;
+      c.fillStyle = 'rgba(10,40,75,.96)'; c.fillRect(x, y, w, h); c.strokeStyle = BP.yel; c.lineWidth = 5; c.strokeRect(x, y, w, h);
+      text(c, b.title, W / 2, y + 150, BP.cond(120), BP.yel, 'center');
+      text(c, b.sub, W / 2, y + 232, BP.mono(36), BP.line, 'center');
+      c.globalAlpha = 1; return;
+    }
     const w = 520, x = W / 2 - w / 2 + 210, y = 360;
     c.fillStyle = 'rgba(10,40,75,.92)'; c.fillRect(x, y, w, 96); c.strokeStyle = BP.yel; c.lineWidth = 2; c.strokeRect(x, y, w, 96);
     text(c, b.title, x + w / 2, y + 48, BP.cond(40), BP.yel, 'center');
@@ -1136,7 +1181,7 @@ const blueprint = {
     const B = this.FB, active = !!st.cur;
     famHits = [];
     c.strokeStyle = BP.line; c.lineWidth = 1.6; c.strokeRect(B.x, B.y, B.w, B.h);
-    text(c, 'Families', B.x + 12, B.y + 21, BP.cond(20), BP.line);
+    text(c, numbered('fams', 'Families'), B.x + 12, B.y + 21, BP.cond(20), BP.line);
     text(c, sorterStatus(S, st), B.x + B.w - 12, B.y + 21, BP.mono(12), active ? BP.yel : BP.line, 'right');
     const written = rule && (st.k > 0 || (st.cur && st.cur.ph !== 'rule'));
     text(c, `${st.unfN} not sorted yet`, B.x + B.w - 12, B.y + 38, BP.mono(11), BP.yel, 'right');
@@ -1478,11 +1523,13 @@ function famOnMini(j) {
     const [h, w] = r.home.split('.').map(Number), q = cell(h, w), hx = q.x + q.w / 2, hy = q.y + q.h / 2;
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.strokeRect(q.x - .5, q.y - .5, q.w + 1, q.h + 1);
     if (tile) {
-      // routed through the gaps: left out of the tile's top corner into the column gap, up above the first row, across to
-      // beside the mini table, then to the cell
-      const T = tile[1], G5 = MR(PANELS.gallery, 'gallery'), gx = T.x - 4, top = G5.y + 57 * (G5.w / PANELS.gallery.w), mx = all.x + all.w + 14, ty = T.y + 14;
-      ctx.strokeStyle = '#7fe0ff'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(T.x + 6, ty); ctx.lineTo(gx, ty); ctx.lineTo(gx, top); ctx.lineTo(mx, top); ctx.lineTo(mx, hy); ctx.lineTo(hx, hy); ctx.stroke();
-      ctx.fillStyle = '#7fe0ff'; ctx.beginPath(); ctx.arc(T.x + 6, ty, 3, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(hx, hy, 2.5, 0, 7); ctx.fill();
+      // one smooth curve: up out of the middle of the tile's top edge, over to the cell's height, and in from the right,
+      // on a dark halo so it reads over whatever it crosses
+      const T = tile[1], ax = T.x + T.w / 2, ay = T.y, ex = q.x + q.w, d = Math.max(30, (ax - ex) * .45);
+      const path = () => { ctx.beginPath(); ctx.moveTo(ax, ay); ctx.bezierCurveTo(ax, ay - Math.max(30, (ay - hy) * .6), ex + d, hy, ex, hy); ctx.lineTo(hx, hy); };
+      ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(6,24,46,.45)'; ctx.lineWidth = 3.5; path(); ctx.stroke();
+      ctx.strokeStyle = '#7fe0ff'; ctx.lineWidth = 1.5; path(); ctx.stroke(); ctx.lineCap = 'butt';
+      ctx.fillStyle = '#7fe0ff'; ctx.beginPath(); ctx.arc(ax, ay, 3, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(hx, hy, 2.5, 0, 7); ctx.fill();
     }
   }
   const cap = r.home ? `${g.name}: ${r.n} ideas in ${r.all.size} cell${r.all.size === 1 ? '' : 's'}, ${Math.round(100 * r.all.get(r.home) / r.n)}% in the white one` : `${g.name}: none of its ideas is on the grid`;
@@ -1493,7 +1540,7 @@ function famOnMini(j) {
 function showBanner(key, now, fromRes = false) {
   if (banner && banner.key === key && now - banner.t < 1200) return;
   const S = D ? frameState(tau, now) : { nPile: 0 };
-  banner = { key, t: now, title: PANELS[key === 'after' ? 'after' : key].label, sub: { research: 'What already exists', fams: `Sorting starts at ${S.nPile} ideas`, grid: `The pile stopped at ${N.toLocaleString('en-US')} ideas`, ideas: 'Claude proposes, Codex judges', after: 'Four ways to keep going, same budget', gallery: `${D.goodFams ? D.goodFams.length : 0} families with a good idea` }[key] };
+  banner = { key, t: now, title: numbered(key, PANELS[key === 'after' ? 'after' : key].label), sub: { research: 'What already exists', fams: `Sorting starts at ${S.nPile} ideas`, grid: `The pile stopped at ${N.toLocaleString('en-US')} ideas`, ideas: 'Claude proposes, Codex judges', after: 'Four ways to keep going, same budget', gallery: `${D.goodFams ? D.goodFams.length : 0} families with a good idea` }[key] };
 }
 let hashStep = null;
 // One sentence under the stage for the step on screen, in the post's words.
@@ -1503,7 +1550,7 @@ const NOTE = {
   fams: () => `Codex writes a rule for what makes two ideas different families, then sorts every idea into one. Ideas that fit none start new families. When ${D.settings ? D.settings.patience : 200} ideas in a row bring no new family with a good idea in it, the pile stops.`,
   grid: () => `After the stop, Codex places every idea by how it works × what kind of thing it is, then merges similar rows and columns. A gap is an empty cell where no real product sits either.`,
   after: () => `Four arms keep going from the stop, each with the same Claude budget: More of the same, Fill the gaps, Novelty cells and Novelty families. Codex judges their ideas together, not knowing which arm made which.`,
-  gallery: () => `One last sort of the pile and all four arms. A family is new if the pile found none of its good ideas before the stop: ${(D.goodFams || []).filter(g => g.isNew).length} here. Click a family to see its ideas.`,
+  gallery: () => `One last sort of the pile and all four arms. A family is new if the pile found none of its good ideas before the stop: ${(D.goodFams || []).filter(g => g.isNew).length} here.${VIDEO ? '' : ' Click a family to see its ideas.'}`,
 };
 let noteKey = null;
 function draw(now) {
@@ -1590,7 +1637,7 @@ function draw(now) {
   // click targets on the stage: mini views, the families box when it isn't in focus, and the Auto button
   miniHits = [];
   if (L.panels) {
-    for (const p in PANELS) if (XF[p].s < .8 && XF[p].tx > -1000 && !(p === 'pile' && camKey === 'ideas') && (p !== 'grid' || D.measure) && (p !== 'after' || afterOk()) && (p !== 'gallery' || galleryOk()) && (p !== 'research' || researchOk())) { const r = MR(PANELS[p], p); L.miniFrame(ctx, p, r, PANELS[p].label); miniHits.push([p, r]); }
+    for (const p in PANELS) if (XF[p].s < .8 && XF[p].tx > -1000 && !(p === 'pile' && camKey === 'ideas') && (p !== 'grid' || D.measure) && (p !== 'after' || afterOk()) && (p !== 'gallery' || galleryOk()) && (p !== 'research' || researchOk())) { const r = MR(PANELS[p], p); L.miniFrame(ctx, p, r, p === 'pile' ? PANELS[p].label : numbered(p, PANELS[p].label)); miniHits.push([p, r]); }
     // peeking: say so, and how to go back
     if (peek) { const t = `${PANELS[peek].label}, at this moment · Esc goes back`, w = 14 + t.length * 7.2; L.viewBtn(ctx, { x: 1556 - w, y: 62, w, h: 20 }, t, true); }
   }
@@ -1605,9 +1652,9 @@ function draw(now) {
     sndFam = shown; sndSettled = settled;
   } else { sndFam = FS.shownF || 0; sndSettled = 0; }
   L.hud(ctx, S);
-  if (banner && L.banner) { const a = now - banner.t; if (a > 2800 || a < 0) banner = null; else L.banner(ctx, banner, Math.min(1, a / 250, (2800 - a) / 500)); }
+  if (banner && L.banner) { const a = now - banner.t, len = VIDEO ? BANNER_V : 2800, fi = VIDEO ? 450 : 250, fo = VIDEO ? 700 : 500; if (a > len || a < 0) banner = null; else L.banner(ctx, banner, Math.min(1, a / fi, (len - a) / fo)); }
   if (!dragging) scrubEl.value = scrubOf(tau);
-  scrubOut.textContent = progressLabel(S);
+  if (VIDEO) scrubOut.innerHTML = `<b>${esc(progressLabel(S))}</b><span>${esc(rateLabel(tau))}</span>`; else scrubOut.textContent = progressLabel(S);
   const nk = peek || camKey; if (nk && nk !== noteKey && NOTE[nk === 'pile' ? 'ideas' : nk]) { noteKey = nk; document.getElementById('note').textContent = NOTE[nk === 'pile' ? 'ideas' : nk](); }
   // the hash follows the step the playhead is in
   if (!dragging) { const K = keyframes(); let st = null; for (const k of K) if (k.t <= tau + 1e-6) st = k.n; if (st !== hashStep) writeHash(st); }
@@ -1618,8 +1665,16 @@ function draw(now) {
 // research, 1 ideas, 2 families (the first sort, mid-pile), 3 the table, 4 after diminishing returns, 5 the good
 // families (the end). Playback holds HOLD_MS at each with the step's banner, then eases back up to speed. Dragging the
 // slider never holds.
-const HOLD_MS = 1500, RAMP_MS = 700, FLY = 4; // FLY: an after-DR idea is in the air for this many ideas' time
+const HOLD_MS = VIDEO ? 3600 : 1500, BANNER_V = 4200, RAMP_MS = 700, FLY = 4; // FLY: an after-DR idea is in the air for this many ideas' time
 let last = performance.now(), hold = null, rampFrom = -1e9;
+// the steps, numbered on screen (panel titles, banners, the timeline) so people know where they are; a panel's step is
+// its keyframe's place in this run's order (the pile belongs to step Ideas)
+const STEP_OF = { research: 'research', ideas: 'ideas', pile: 'ideas', fams: 'fams', grid: 'grid', after: 'after', gallery: 'gallery' };
+let STEPS = { D: null, keys: [] };
+function stepNo(key) { if (!D) return null; if (STEPS.D !== D) STEPS = { D, keys: keyframes().map(k => k.key) }; const j = STEPS.keys.indexOf(STEP_OF[key] || key); return j >= 0 ? j + 1 : null; }
+// where a panel's subtitle starts: after its (numbered) title
+const afterTitle = (c, t) => { c.font = BP.cond(24); return c.measureText(sc(t)).width + 32; };
+const numbered = (key, label) => { const n = stepNo(key); return n ? `${n}. ${label}` : label; };
 const KF_SHORT = { research: 'Research', ideas: 'Ideas', fams: 'Families', grid: 'Grid', after: 'Arms', gallery: 'Final families' };
 function keyframes() {
   if (!D) return [];
@@ -1703,8 +1758,8 @@ function layoutNotches() {
   if (!D || !notchEl) return;
   const K = keyframes(), t0 = startT(), t1 = endT(), W2 = Math.max(200, (notchEl.getBoundingClientRect().width || 1200) - 16);
   for (const names of [KF_SHORT, KF_SHORTER, null]) {
-    const labels = K.map(k => names ? names[k.key] : String(k.n));
-    notchEl.innerHTML = K.map((k, j) => `<button type="button" data-n="${k.n}" aria-label="Step ${k.n}: ${KF_SHORT[k.key].toLowerCase()}"><i></i>${labels[j]}</button>`).join('');
+    const labels = K.map((k, j) => names ? `${j + 1}. ${names[k.key]}` : String(j + 1));
+    notchEl.innerHTML = K.map((k, j) => `<button type="button" data-n="${k.n}" aria-label="Step ${j + 1}: ${KF_SHORT[k.key].toLowerCase()}"><i></i>${labels[j]}</button>`).join('');
     const bs = Array.from(notchEl.children || []), w = labels.map((l, j) => (bs[j] && bs[j].getBoundingClientRect && bs[j].getBoundingClientRect().width) || 8 * l.length + 8);
     // breakpoints: the start, every keyframe, the end (keyframe 5 is the end itself)
     const B = [t0, ...K.map(k => k.t)]; if (B[B.length - 1] < t1 - 1e-9) B.push(t1);
@@ -1733,6 +1788,23 @@ function layoutNotches() {
 notchEl.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button[data-n]'); if (b) snapTo(+b.dataset.n); });
 // the readout: ideas so far and the step; after the pile, the extension to diminishing returns and the arms count on
 const STEP_WORD = { final: 'the pile has stopped', discover: 'grid: finding the values', file: 'grid: placing the ideas', split: 'grid: placing the ideas', coarsen: 'grid: merging rows and columns', table: 'the grid', extend: 'more piling', arms: 'arms: proposing', verdict: 'arms: judging', result: 'arms: results', gallery: 'final families' };
+// the video's readout also says how much faster than the run it plays: the pile's real time so far (its rounds' own
+// times, from the session) and the rate, real seconds per second of playback at the current speed, averaged over the pile.
+// After the pile the later steps (the grid, the arms, the last sort) ran at other times, with pauses: not to scale.
+function realAt(t) {
+  const Rl = SCH.real, P = sched(); if (!Rl || !Rl.length || t < P[0].start) return 0;
+  if (t >= P[R - 1].end) return Rl[R - 1].end - Rl[0].start;
+  const r = findRound(t), f = clamp((t - P[r].start) / Math.max(1e-9, P[r].end - P[r].start));
+  return Rl[r].start - Rl[0].start + f * (Rl[r].end - Rl[r].start);
+}
+const hm = s => { const m = Math.round(s / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`; };
+function rateLabel(t) {
+  const P = sched(), Rl = SCH.real; if (!Rl || !Rl.length) return '';
+  const pileT = P[R - 1].end - P[0].start, real = Rl[R - 1].end - Rl[0].start, x = real / pileT * unitsPerSec();
+  const r2 = x >= 100 ? Math.round(x / 10) * 10 : Math.round(x);
+  if (t >= P[R - 1].end) return `the pile took ${hm(real)} · later steps not to scale`;
+  return `${r2.toLocaleString('en-US')}× real time · ${hm(realAt(t))} in`;
+}
 function progressLabel(S) {
   const f = n => n.toLocaleString();
   if (!S.done) return S.t < sched()[0].start ? 'research' : `${f(S.nPile)} ideas`;
@@ -1755,6 +1827,16 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && peek) { endPeek(); return; }
   if (e.code === 'Space') { e.preventDefault(); playEl.click(); return; }
   const dn = /^Digit([0-5])$/.exec(e.code); if (dn) { snapTo(+dn[1]); return; }
+  // on the final families, ← → go through the tiles in the order shown (its sort and filter), Enter opens one; ← from
+  // the first tile, and from none, goes back a step
+  const onGal = camKey === 'gallery' && !peek && !playing && galOrder.length && look === 'blueprint';
+  if (onGal && e.key === 'Enter' && galTile(galOver) != null) { openFd(galTile(galOver)); e.preventDefault(); return; }
+  if (onGal && (e.code === 'ArrowRight' || e.code === 'ArrowLeft')) {
+    const cur = galTile(galOver), k = cur == null ? -1 : galOrder.indexOf(cur), nk = cur == null ? (e.code === 'ArrowRight' ? 0 : -1) : k + (e.code === 'ArrowRight' ? 1 : -1);
+    if (nk >= 0 && nk < galOrder.length) { galOver = 'fam:' + galOrder[nk]; galReveal = galOrder[nk]; tipEl.hidden = true; e.preventDefault(); return; }
+    if (e.code === 'ArrowRight') { e.preventDefault(); return; }
+    galOver = null;
+  }
   // ← →: a round at a time in the pile; after it, keyframe to keyframe
   if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') {
     const fwd = e.code === 'ArrowRight', pileEnd = sched()[R - 1].end; endPeek(); hold = null;
@@ -1880,59 +1962,59 @@ function showCellTip(k, p) {
 }
 function miniAt(p) { for (const [k, r] of miniHits) { const pad = k === 'auto' ? 0 : 6; if (p.x >= r.x - pad && p.x <= r.x + r.w + pad && p.y >= r.y - (k === 'auto' ? 0 : 18) && p.y <= r.y + r.h + pad) return k; } return null; }
 function galAt(p) { if (look !== 'blueprint') return null; for (let j = galHits.length - 1; j >= 0; j--) { const [k, r] = galHits[j]; if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) return k; } return null; }
-// the family detail: one family large. ← → step through its ideas, ↑ ↓ (or PgUp/PgDn) through the families.
+// the family detail: one family large, shown by its best idea (the one with the picture), never a carousel: one picture
+// per family. ← → (or ↑ ↓, PgUp/PgDn) step through the families in the order the final view shows them (its sort and
+// filter).
 const fdEl = document.getElementById('fd'), fdImg = document.getElementById('fdImg');
-let fdFam = 0, fdIdx = 0;
+let fdFam = 0, fdIdx = 0; // fdIdx is always 0 now (one idea per family); kept for old links and the check
 const fdOpen = () => !fdEl.hidden;
 const fdById = id => document.getElementById(id);
-// The carousel's list: card indices. By default the family's top good ideas (the ones with pictures); after a click on
-// a lit cell of the mini-table, every idea of the family in that cell, good ones first. ← → step within the list.
 let fdCell = null, fdList = [], fdHoverK = null, FDM = null;
-function fdIdeasIn(j, k) {
-  const g = D.goodFams[j], M = D.measure, xs = [];
-  for (let i = 0; i < N; i++) { if (FILED()[i] !== g.f) continue; const fc = M.fine[i]; if (!fc || !fc[0] || !fc[1]) continue; if (M.hMap[fc[0] - 1] + '.' + M.wMap[fc[1] - 1] === k) xs.push(i); }
-  const q = i => (D.cards[i].v ? D.cards[i].v[1] : 0);
-  return xs.sort((a, b) => VG[b] - VG[a] || (GPIC.has(b) ? 1 : 0) - (GPIC.has(a) ? 1 : 0) || q(b) - q(a) || a - b);
-}
-function fdSetList() { const g = D.goodFams[fdFam]; fdList = fdCell ? fdIdeasIn(fdFam, fdCell) : g.members.map(m => m.i); fdIdx = clamp(fdIdx, 0, Math.max(0, fdList.length - 1)); }
-function openFd(j, k = 0) {
+// where an idea came from, by its id: G.… Fill the gaps, M.… Novelty cells, F.… Novelty families; a plain number is
+// the pile's, before the stop if it is one of the pile's cards (i >= 0), else More of the same after it
+const srcOfIdea = (id, i) => /^G\./.test(id) ? 'g' : /^M\./.test(id) ? 'm' : /^F\./.test(id) ? 'f' : i >= 0 ? 'b' : 'p';
+const srcShort = s => s === 'b' ? 'the pile, before the stop' : ARM_NAME[s];
+// the families in the final view's order (its sort and filter), if the open family is among them, else all of them
+function fdOrder() { const n = (D.goodFams || []).length; return galOrder.length && galOrder.includes(fdFam) ? galOrder : [...Array(n).keys()]; }
+function openFd(j) {
   const F = D.goodFams || []; if (!F[j]) return;
-  fdFam = j; fdCell = null; fdIdx = k; fdSetList(); hover = null; tipEl.hidden = true; unpin();
+  fdFam = j; fdIdx = 0; fdList = [F[j].members[0].i]; hover = null; tipEl.hidden = true; unpin();
   renderFd(); fdEl.hidden = false; writeHash();
 }
 function openFdByF(f) { const j = (D.goodFams || []).findIndex(g => g.f === f); if (j >= 0) openFd(j); }
-function closeFd() { if (fdEl.hidden) return; fdEl.hidden = true; if (fdImg.removeAttribute) fdImg.removeAttribute('src'); writeHash(); }
-function fdStep(d) { if (!D.goodFams[fdFam]) return; fdIdx = clamp(fdIdx + d, 0, fdList.length - 1); renderFd(); }
-function fdFamStep(d) { const n = (D.goodFams || []).length; if (!n) return; fdFam = clamp(fdFam + d, 0, n - 1); fdCell = null; fdIdx = 0; fdSetList(); renderFd(); writeHash(); }
-function fdPickCell(k) { fdCell = k; fdIdx = 0; fdSetList(); renderFd(); }
+function closeFd() { if (fdEl.hidden) return; fdEl.hidden = true; if (camKey === 'gallery' && D && D.goodFams && D.goodFams[fdFam]) { galOver = 'fam:' + fdFam; galReveal = fdFam; } if (fdImg.removeAttribute) fdImg.removeAttribute('src'); writeHash(); }
+function fdFamStep(d) {
+  const F = D.goodFams || []; if (!F.length) return;
+  const O = fdOrder(), k = Math.max(0, O.indexOf(fdFam)); fdFam = O[clamp(k + d, 0, O.length - 1)]; fdIdx = 0; fdList = [F[fdFam].members[0].i];
+  renderFd(); writeHash();
+}
+const fdStep = fdFamStep;
 function renderFd() {
   const F = D.goodFams || [], g = F[fdFam]; if (!g) return;
-  const i = fdList[fdIdx], c = cardAt(i), gp = GPIC.get(i), st = GSHOW.get(i) || 'none', n = fdList.length, r = galHomes().fams[fdFam];
-  fdById('fdCount').textContent = `Family ${fdFam + 1} of ${F.length} · ${g.nGood} good idea${g.nGood === 1 ? '' : 's'}` + (g.isNew ? ` · new after the stop, from ${g.arms.map(a => ARM_NAME[a]).join(' + ')}` : g.src ? ` · ${g.src.b} from the pile${g.src.p + g.src.g + g.src.m + (g.src.f || 0) ? `, ${g.src.p + g.src.g + g.src.m + (g.src.f || 0)} from the arms` : ''}` : '');
-  fdById('fdName').textContent = g.name; fdById('fdDef').textContent = g.definition;
-  fdById('fdPrevF').disabled = fdFam === 0; fdById('fdNextF').disabled = fdFam === F.length - 1;
-  // the picture, or the idea as a text card (only each family's top good ideas were drawn)
+  const m = g.members[0], i = m.i, c = cardAt(i), gp = GPIC.get(i), st = GSHOW.get(i) || 'none', O = fdOrder(), k = O.indexOf(fdFam);
+  fdById('fdCount').textContent = `Family ${k + 1} of ${O.length}${O.length < F.length ? ` shown (${F.length} in all)` : ''} · ${g.nGood} good idea${g.nGood === 1 ? '' : 's'}${g.isNew ? ' · new after the stop' : ''}`;
+  fdById('fdPrevF').disabled = k <= 0; fdById('fdNextF').disabled = k >= O.length - 1;
+  // the picture, or the idea's name in an empty frame
   if (gp) { fdImg.src = DATA + gp.full; fdImg.hidden = false; fdImg.alt = 'Picture of ' + c.t; } else { if (fdImg.removeAttribute) fdImg.removeAttribute('src'); fdImg.hidden = true; fdImg.alt = ''; }
-  const none = fdById('fdNone'); none.hidden = !!gp;
-  none.innerHTML = gp ? '' : `<div class="fd-card"><b>${esc(c.t)}</b><span>${esc(c.w)}</span><em>${vgAt(i) ? 'Good' : 'Not good'} · no picture for this idea</em></div>`;
+  const none = fdById('fdNone'); none.hidden = !!gp; none.textContent = gp ? '' : 'No picture for this idea';
   fdById('fdStage').classList[st === 'flagged' ? 'add' : 'remove']('flagged');
-  fdById('fdPrev').hidden = fdById('fdNext').hidden = n < 2; fdById('fdPrev').disabled = fdIdx === 0; fdById('fdNext').disabled = fdIdx === n - 1;
-  // which ideas the carousel holds
-  fdById('fdFilter').innerHTML = fdCell ? `<span class="chip">in ${esc(galCellName(fdCell))} · ${n} of ${r.n} · <button type="button" data-all>show all</button></span>` : `<span class="hint">Its best ideas. Click a lit cell on the grid to see the ideas there.</span>`;
-  // the thumbnail strip: up to 9 around the current one
-  const from = clamp(fdIdx - 4, 0, Math.max(0, n - 9));
-  fdById('fdThumbs').innerHTML = n < 2 ? '' : fdList.slice(from, from + 9).map((ii, kk) => { const k = from + kk, q = GPIC.get(ii); return `<button type="button" data-k="${k}" aria-label="${esc(cardAt(ii).t)}" aria-current="${k === fdIdx}">${q ? `<img src="${esc(DATA + q.pic)}" alt="">` : `<span>${esc(cardAt(ii).t)}</span>`}</button>`; }).join('');
-  fdById('fdN').textContent = fdCell ? `idea ${fdIdx + 1} of ${n} in this cell · ${vgAt(i) ? 'good' : 'not good'}` : n > 1 ? `idea ${fdIdx + 1} of ${n} shown` : 'the only good idea shown';
-  fdById('fdTitle').textContent = c.t; fdById('fdWhat').textContent = c.w;
-  renderFdMap();
-  fdById('fdHow').innerHTML = c.h ? `<b>How it works:</b> ${esc(c.h)}` : '';
-  fdById('fdParts').innerHTML = (c.p ? `<b>Printed:</b> ${esc(c.p)}<br>` : '') + (c.b ? `<b>Bought:</b> ${esc(c.b)}` : '');
+  fdById('fdTitle').textContent = c.t;
+  fdById('fdName').textContent = g.name; fdById('fdDef').textContent = g.definition;
+  const s = srcOfIdea(m.id, i), sw = s === 'p' ? `border:2px solid ${GAL_COL.p};box-sizing:border-box` : `background:${GAL_COL[s]}`;
+  fdById('fdSrc').innerHTML = `Made by <i style="${sw}"></i><b>${esc(s === 'b' ? 'The pile' : ARM_NAME[s])}</b>${s === 'b' ? ', before the stop' : s === 'p' ? ', the pile after the stop' : ''}`;
+  fdById('fdWhat').textContent = c.w;
   fdById('fdJudge').innerHTML = judgeHTML(c);
   fdById('fdMeta').textContent = st === 'flagged' ? 'This picture never passed Claude\'s check against the description; it is the closest of three tries.' : '';
+  fdById('fdHow').innerHTML = c.h ? `<b>How it works:</b> ${esc(c.h)}` : '';
+  // the family's other good ideas, by name only
+  // (an idea that shares the shown one's name is counted, not listed again)
+  const rest = g.members.slice(1).filter(x => x.t !== m.t), more = Math.max(0, g.nGood - 1 - rest.length);
+  fdById('fdOthers').innerHTML = g.nGood > 1 ? `<div>Also in this family: ${g.nGood - 1} more good idea${g.nGood === 2 ? '' : 's'}</div>${rest.length ? `<ul>${rest.map(x => `<li>${esc(x.t)} · ${esc(srcShort(srcOfIdea(x.id, x.i)))}</li>`).join('')}${more ? `<li>and ${more} more</li>` : ''}</ul>` : ''}` : '';
+  renderFdMap();
 }
 // the detail's mini-table: a small copy of the counting table, this family's cells lit by their share of its ideas (the
 // cell with most of its good ideas outlined in white), real products as coral corners. Hover a cell for its names and
-// counts; click a lit one to see the family's ideas there (the chosen cell outlined in yellow).
+// counts.
 function renderFdMap() {
   const GH = galHomes(), r = GH.fams[fdFam], M = D.measure, cv2 = fdById('fdMap'), cap = fdById('fdMapCap');
   const nh = M.hg.length, nw = M.wg.length, cw = Math.max(6, Math.min(28, 346 / nh)), ch = Math.max(5, Math.min(cw * .75, 260 / nw)), W2 = nh * cw + 2, H2 = nw * ch + 2;
@@ -1961,18 +2043,13 @@ function fdMapCell(e) {
 fdById('fdMap').addEventListener('mousemove', e => {
   const k = fdMapCell(e); if (k === fdHoverK) return; fdHoverK = k;
   const r = galHomes().fams[fdFam], out = fdById('fdMapHover');
-  if (!k) out.textContent = ''; else { const n = r.all.get(k) || 0, ps = MS.prods.get(k) || []; out.textContent = `${galCellName(k)}: ${n ? `${n} of its ideas${n ? ' (click to see them)' : ''}` : 'none of its ideas'}${ps.length ? ` · real products: ${ps.map(j => D.products[j]).join('; ')}` : ''}`; }
+  if (!k) out.textContent = ''; else { const n = r.all.get(k) || 0, ps = MS.prods.get(k) || []; out.textContent = `${galCellName(k)}: ${n ? `${n} of its ideas` : 'none of its ideas'}${ps.length ? ` · real products: ${ps.map(j => D.products[j]).join('; ')}` : ''}`; }
   renderFdMap();
 });
 fdById('fdMap').addEventListener('mouseleave', () => { fdHoverK = null; fdById('fdMapHover').textContent = ''; renderFdMap(); });
-fdById('fdMap').addEventListener('click', e => { const k = fdMapCell(e); if (k && galHomes().fams[fdFam].all.has(k)) fdPickCell(k); });
-fdById('fdFilter').addEventListener('click', e => { if (e.target.closest && e.target.closest('button[data-all]')) { fdCell = null; fdIdx = 0; fdSetList(); renderFd(); } });
 fdById('fdX').addEventListener('click', closeFd);
-fdById('fdPrev').addEventListener('click', () => fdStep(-1));
-fdById('fdNext').addEventListener('click', () => fdStep(1));
 fdById('fdPrevF').addEventListener('click', () => fdFamStep(-1));
 fdById('fdNextF').addEventListener('click', () => fdFamStep(1));
-fdById('fdThumbs').addEventListener('click', e => { const b = e.target.closest && e.target.closest('button[data-k]'); if (b) { fdIdx = +b.dataset.k; renderFd(); } });
 fdEl.addEventListener('click', e => { if (e.target === fdEl) closeFd(); });
 function unpin() { pinned = null; tipEl.classList.remove('pinned'); hover = null; tipEl.hidden = true; }
 tipEl.addEventListener('click', e => { if (pinned !== null) { e.stopPropagation(); unpin(); } });
@@ -1983,7 +2060,10 @@ cv.addEventListener('click', e => { const p = stagePoint(e);
   const mh = miniAt(p); if (mh) { peek = mh === 'pile' ? 'ideas' : mh; hold = null; playing = false; syncPlay(); return; }
   if (camKey === 'gallery') {
     // a tile, anywhere on it, opens that family's detail
-    const t = galTile(galAt(p)); if (t !== null) { openFd(t); return; }
+    const hk = galAt(p);
+    if (hk && hk.startsWith('sort:')) { galSort = hk.slice(5); galScroll = 0; return; }
+    if (hk && hk.startsWith('src:')) { const s2 = hk.slice(4); galFilter = galFilter === s2 ? null : s2; galScroll = 0; return; }
+    const t = galTile(hk); if (t !== null) { openFd(t); return; }
   }
   const i = hitAt(p); if (pinned !== null && (i === null || i === pinned)) { pinned = null; tipEl.classList.remove('pinned'); hover = null; tipEl.hidden = true; return; } if (i !== null) { pinned = i; hover = i; showTip(i, p); tipEl.classList.add('pinned'); } });
 
@@ -2027,7 +2107,7 @@ let started = false, runIndex = [];
 const runSel = document.getElementById('runSel');
 function resetForRun() {
   playing = false; hover = null; pinned = null; tipEl.hidden = true; tipEl.classList.remove('pinned');
-  histCount.clear(); seenRound = -1; galHits = []; galScroll = 0; hold = null; peek = null; hashStep = null; if (fdEl) closeFd(); MS = null; FS = null; lastS = null; famMax = 1; banner = null; snapCam = true; camKey = null;
+  histCount.clear(); seenRound = -1; galHits = []; galScroll = 0; galFilter = null; galOrder = []; galReveal = null; hold = null; peek = null; hashStep = null; if (fdEl) closeFd(); MS = null; FS = null; lastS = null; famMax = 1; banner = null; snapCam = true; camKey = null;
   for (const L of Object.values(LOOKS)) for (const k of ['_lay', '_cg', '_fg', '_dd', '_g', '_gn', '_ang']) if (k in L) L[k] = null;
 }
 function loadRun(key) {
@@ -2105,6 +2185,10 @@ function initRun(d) {
   noteKey = null;
   syncSpeed(); syncPlay(); resize(); layoutNotches();
   if (!started) { started = true; requestAnimationFrame(t => { last = t; tick(t); }); }
+// ?video: what viz/replay-video.mjs needs to show a few final families in the detail at the end
+if (VIDEO) window.__replay = { openFd, closeFd, setSpeed: v => { speedV = v; }, kf: () => keyframes().map(k => ({ key: k.key, t: k.t })), holdMs: HOLD_MS, rampMs: RAMP_MS, where: () => { const K = keyframes(); let k = null; for (const q of K) if (q.t <= tau + 1e-6) k = q.key; return { key: k, pile: tau < sched()[R - 1].end }; }, done: () => !playing && !!D && tau >= endT() - 1e-6,
+  fams: () => (D.goodFams || []).map((g, j) => ({ j, isNew: !!g.isNew, arms: g.arms || [], st: galStatus(g, 0), q: famQ(g), n: g.nGood })),
+  imgReady: () => { const im = document.getElementById('fdImg'); return !im.getAttribute('src') || (im.complete && im.naturalWidth > 0); } };
 }
 })();
 </script>
