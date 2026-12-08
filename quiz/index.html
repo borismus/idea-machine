@@ -68,13 +68,6 @@
   .pick .n.no { background: var(--note); }
   .pick b { display: block; }
   .pick .why { color: var(--note); font-size: 14px; }
-  .crowd { margin-top: 10px; }
-  .crowd table { border-collapse: collapse; width: 100%; font-size: 14px; }
-  .crowd td { padding: 6px 8px 6px 0; vertical-align: middle; }
-  .crowd td:first-child { width: 150px; }
-  .crowd td.v { width: 64px; text-align: right; color: var(--note); }
-  .bar { height: 14px; border-radius: 3px; background: var(--ink); min-width: 2px; }
-  .bar.no { background: var(--note); opacity: .55; }
   .small { font-size: 13px; color: var(--note); }
   /* on its own page (not in an iframe): a bar pinned to the bottom with the picks so far and the button, so nobody has
      to scroll past twelve cards to save */
@@ -133,20 +126,6 @@ async function send(row) {
   if (!ENDPOINT) { const v = store.get('quiz.stub') || []; v.push({ ...row, t: new Date().toISOString() }); store.set('quiz.stub', v); return; }
   // plain text keeps it a simple request (Apps Script can't answer a CORS preflight); the reply isn't needed
   try { await fetch(ENDPOINT, { method: 'POST', body: JSON.stringify(row) }); } catch (e) { console.warn('vote not sent', e); }
-}
-async function summary() {
-  if (!ENDPOINT) return summarize(store.get('quiz.stub') || []);
-  try { const r = await fetch(`${ENDPOINT}?deck=${encodeURIComponent(D.key)}&ver=${D.version}`); return await r.json(); } catch (e) { return null; }
-}
-// the same count the Apps Script makes: per card, times shown, picked in the top 3, picked in the bottom 3 (real votes only)
-function summarize(rows) {
-  const s = { n: 0, shown: {}, top: {}, bottom: {} };
-  for (const r of rows) {
-    if (r.test || r.deck !== D.key || r.ver !== D.version) continue;
-    if (r.kind === 'top') { s.n++; r.shown.forEach(id => s.shown[id] = (s.shown[id] || 0) + 1); r.picks.forEach(id => s.top[id] = (s.top[id] || 0) + 1); }
-    if (r.kind === 'bottom') r.picks.forEach(id => s.bottom[id] = (s.bottom[id] || 0) + 1);
-  }
-  return s;
 }
 
 // ---------- the deal: 3 families from each band, one card each, never two of a kind ----------
@@ -372,20 +351,11 @@ async function renderReveal() {
     <div class="chart">${chart()}</div>
     <div class="legend"><span><i style="background:var(--band-early)"></i>Early families</span><span><i style="background:var(--band-middle)"></i>Middle</span><span><i style="background:var(--band-late)"></i>Late</span><span><i style="background:var(--band-after)"></i>Found after the stop</span></div>
     <div class="picks">${S.top.map((id, k) => row(id, k, true)).join('')}${S.bottom.map(id => row(id, 0, false)).join('')}</div>
-    <h2>Everyone so far</h2><div class="crowd" id="crowd"><span class="small">Counting…</span></div>
     <div class="actions"><button class="primary" id="again">Deal me another twelve</button>
       <a class="small" href="../viewer/#${encodeURIComponent(D.key)}/5" target="_top">See every family in the replay viewer</a></div>
     ${BACK ? `<a class="back" href="${esc(BACK)}">← Back to the post</a>` : ''}</div>`;
   document.getElementById('again').onclick = () => { newRound(); window.scrollTo(0, 0); };
   post();
-  const sum = await summary(); const el = document.getElementById('crowd'); if (!el) return;
-  if (!sum || !sum.n) { el.innerHTML = '<span class="small">You’re the first. Come back later to see how others picked.</span>'; post(); return; }
-  // per band: how often a card from it was picked when shown (top, and bottom), so bands shown more don't count more
-  const rate = (b, which) => { let sh = 0, p = 0; D.cards.forEach(c => { if (famOf[c.f].band !== b) return; sh += sum.shown[c.id] || 0; p += sum[which][c.id] || 0; }); return sh ? p / sh : 0; };
-  const rows = D.bands.map(b => { const t = rate(b, 'top'), o = rate(b, 'bottom');
-    return `<tr><td>${BAND_NAME[b]}</td><td><div class="bar" style="width:${(t * 100 / .5).toFixed(1)}%"></div></td><td class="v">${Math.round(t * 100)}%</td><td><div class="bar no" style="width:${(o * 100 / .5).toFixed(1)}%"></div></td><td class="v">${Math.round(o * 100)}%</td></tr>`; }).join('');
-  el.innerHTML = `<table><tr class="small"><td></td><td>picked in a top three, when shown</td><td></td><td>picked in a bottom three</td><td></td></tr>${rows}</table>
-    <div class="small" style="margin-top:6px">${sum.n} ${sum.n === 1 ? 'vote' : 'votes'} so far. A card is picked for a top three 25% of the time by chance.</div>`;
   post();
 }
 
