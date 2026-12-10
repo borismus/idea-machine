@@ -8,10 +8,11 @@
 
 const TAB = 'responses';
 const HEAD = ['t', 'vote', 'deck', 'ver', 'reader', 'shown', 'top1', 'top2', 'top3', 'bottom1', 'bottom2', 'bottom3',
-  'bottom skipped', 'mattered', 'drums', 'test'];
+  'bottom skipped', 'mattered', 'drums', 'test', 'src'];   // src: added 9 Dec 2026, so it is the last column
 const C = Object.fromEntries(HEAD.map((h, i) => [h, i + 1]));   // column numbers, from 1
 const ID = /^([GMF]\.)?\d+(\.\d+)+$/;            // the machine's idea ids, e.g. 412.3, G.4.4.4, M.4.5, F.1.1
 const KEY = /^[\w-]{1,40}$/;
+const SRC = /^[a-z0-9._-]{0,60}$/;              // where the reader came from: ?src=… or the referring host; may be empty
 const MATTERED = ['', 'asked', 'works', 'surprise', 'fun'], DRUMS = ['', 'yes', 'bit', 'no'];   // as the page sends them
 
 function sheet() {
@@ -21,6 +22,10 @@ function sheet() {
     // ids and keys stay text: Sheets would read 60.1 as a number, and a deck key like 2455e3 as 245,500
     ['vote', 'deck', 'reader', 'shown', 'top1', 'top2', 'top3', 'bottom1', 'bottom2', 'bottom3'].forEach(k => sh.getRange(1, C[k], sh.getMaxRows(), 1).setNumberFormat('@'));
     sh.appendRow(HEAD);
+  } else if (sh.getRange(1, HEAD.length).getValue() !== HEAD[HEAD.length - 1]) {
+    // a sheet made before a column was added: extend the header (columns are only ever appended)
+    sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]);
+    sh.getRange(1, C.src, sh.getMaxRows(), 1).setNumberFormat('@');
   }
   return sh;
 }
@@ -28,8 +33,8 @@ function sheet() {
 function doPost(e) {
   let v; try { v = JSON.parse(e.postData.contents); } catch (err) { return out({ ok: false, why: 'not json' }); }
   const picks = Array.isArray(v.picks) ? v.picks : [], shown = Array.isArray(v.shown) ? v.shown : [];
-  const mattered = v.mattered || '', drums = v.drums || '';
-  const ok = (v.kind === 'top' || v.kind === 'bottom' || v.kind === 'about') && KEY.test(v.deck) && KEY.test(v.vote) && KEY.test(v.reader)
+  const mattered = v.mattered || '', drums = v.drums || '', src = String(v.src || '');
+  const ok = (v.kind === 'top' || v.kind === 'bottom' || v.kind === 'about') && SRC.test(src) && KEY.test(v.deck) && KEY.test(v.vote) && KEY.test(v.reader)
     && picks.length <= 3 && picks.every(id => ID.test(id)) && shown.length <= 20 && shown.every(id => ID.test(id))
     && (v.kind === 'bottom' || (v.kind === 'about' ? !picks.length && !shown.length && MATTERED.includes(mattered) && DRUMS.includes(drums) && (mattered || drums)
       : picks.length === 3 && shown.length >= 3));
@@ -40,7 +45,7 @@ function doPost(e) {
     const sh = sheet();
     if (v.kind === 'top') {
       sh.appendRow(fresh({ t: new Date(), vote: v.vote, deck: v.deck, ver, reader: v.reader, shown: shown.join(' '),
-        top1: picks[0], top2: picks[1], top3: picks[2], test: v.test ? 1 : '' }));
+        top1: picks[0], top2: picks[1], top3: picks[2], test: v.test ? 1 : '', src }));
     } else {
       // the row this vote's top three made: the latest with the same vote, deck and reader
       const n = sh.getLastRow() - 1, ids = n > 0 ? sh.getRange(2, C.vote, n, C.reader - C.vote + 1).getValues() : [];

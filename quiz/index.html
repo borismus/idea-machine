@@ -103,7 +103,13 @@ const Q = new URLSearchParams(location.search);
 const TEST = Q.has('test');                       // ?test=1: the vote is marked as a test and never counted
 const ENDPOINT = window.QUIZ_ENDPOINT || '';      // empty: the stub (votes kept in this browser)
 const SOLO = window.parent === window;            // on its own page, not in an iframe
-const BACK = (() => { try { const u = new URL(Q.get('back') || ''); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch (e) { return ''; } })();
+const POST = 'https://smus.com/idea-machine/';      // the post the quiz belongs to: the default way back
+const BACK = (() => { try { const u = new URL(Q.get('back') || POST); return /^https?:$/.test(u.protocol) ? u.href : POST; } catch (e) { return POST; } })();
+// where the reader came from, saved with the vote: ?src=hn on the link, else the referring site's host (smus.com,
+// news.ycombinator.com…), else empty. Letters, digits, dots and dashes only (keep in step with Code.gs).
+const SRC = (() => { const clean = s => String(s || '').toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 60);
+  const p = clean(Q.get('src')); if (p) return p;
+  try { const h = document.referrer ? new URL(document.referrer).hostname : ''; return h && h !== location.hostname ? clean(h.replace(/^www\./, '')) : ''; } catch (e) { return ''; } })();
 if (SOLO) document.body.classList.add('solo');
 const ARM = { b: 'the pile', p: 'more of the same', g: 'filling a gap in the grid', m: 'avoiding the grid cells already covered', f: 'avoiding the families already found' };
 const SRC_NAME = { b: 'Pile, before the stop', p: 'More of the same', g: 'Fill the gaps', m: 'Novelty cells', f: 'Novelty families' };
@@ -157,7 +163,7 @@ function header() {
 function renderPick() {
   const top = S.stage === 'top';
   const ask = top ? 'Which three would you most want? Tap them, best first.' : 'And the three you’d least want?';
-  const sub = top ? `Twelve of the ${D.pileIdeas.toLocaleString()}+ ideas a machine came up with. Tap a card again to take it back.`
+  const sub = top ? `Twelve of the ${D.pileIdeas.toLocaleString()}+ ideas a machine came up with. Tap a card again to take it back. Votes are anonymous and may be used in a research write-up.`
     : 'Optional, but it makes your result more interesting. Your top three are already saved.';
   const cards = S.shown.map(id => {
     const c = byId[id], r = S.top.indexOf(id), no = S.bottom.includes(id), locked = !top && r >= 0;
@@ -257,7 +263,7 @@ function busy(on) {
 async function saveTop() {
   if (S.busy || S.top.length !== 3) return;
   busy(true);
-  await send({ kind: 'top', vote: S.vote, deck: D.key, ver: D.version, reader, shown: S.shown, picks: S.top, pics: true, test: TEST });
+  await send({ kind: 'top', vote: S.vote, deck: D.key, ver: D.version, reader, src: SRC, shown: S.shown, picks: S.top, pics: true, test: TEST });
   S.busy = false; S.stage = 'bottom'; render(); window.scrollTo(0, 0);
 }
 async function saveBottom() {
@@ -291,7 +297,7 @@ async function saveAbout() {
 // ---------- the reveal ----------
 function why(c) {
   const f = famOf[c.f];
-  if (f.band === 'after') return `A family of drum kits found only after the pile had slowed down, by ${ARM[c.source] || 'one of the four ways'}.`;
+  if (f.band === 'after') return `A family of drum kits found only after the pile had slowed down, by ${ARM[c.source] || 'one of the ways of steering it'}.`;
   const when = f.band === 'early' ? 'one of the first families the machine came up with' : f.band === 'middle' ? 'a family that turned up once the obvious ones were in' : 'a late family, when new ones had become rare';
   const own = c.ideaAt ? ` This card was idea ${c.ideaAt.toLocaleString()}.` : c.source !== 'b' ? ` This card came later, from ${ARM[c.source]}.` : '';
   return `Its family first appeared at idea ${f.familyAt.toLocaleString()} of the pile: ${when}.${own}`;
@@ -347,7 +353,7 @@ async function renderReveal() {
   };
   app.innerHTML = `${header()}<div class="reveal">
     <h2>Where your picks came from</h2>
-    <div class="sub">The machine kept proposing drum kits until new families stopped coming: the line shows how many different families it had found by each idea. Then four ways of steering it got the same budget to find more.</div>
+    <div class="sub">The machine kept proposing drum kits until new families stopped coming: the line shows how many different families it had found by each idea. Then three ways of steering it, and a control that just kept going, got the same budget to find more.</div>
     <div class="chart">${chart()}</div>
     <div class="legend"><span><i style="background:var(--band-early)"></i>Early families</span><span><i style="background:var(--band-middle)"></i>Middle</span><span><i style="background:var(--band-late)"></i>Late</span><span><i style="background:var(--band-after)"></i>Found after the stop</span></div>
     <div class="picks">${S.top.map((id, k) => row(id, k, true)).join('')}${S.bottom.map(id => row(id, 0, false)).join('')}</div>
