@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What readers picked</title>
+<link rel="icon" href="data:,">
+<!-- The reader quiz's results. Everything shown comes from data.json, which quiz/analyze.py writes
+     (python3 analyze.py --sheet --json ../results/data.json); edit this page freely, rerun that to refresh the numbers.
+     Embedded in an iframe, it tells the parent page its height: {type: 'results-height', h}. -->
+<style>
+  :root { --paper: #f3f6f4; --ink: #182f36; --note: #53686e; --grid: #c8d4d4; --card: #ffffff; --accent: #ac471f; --bottom: #8aa0a5; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.45 Helvetica, Arial, sans-serif; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 20px 16px 32px; }
+  body.embedded .wrap { padding: 4px 4px 12px; }
+  .mock { background: #fff4c2; border: 1px solid #e3c84a; padding: 6px 10px; font-size: 13px; margin-bottom: 14px; font-weight: bold; }
+  .early { background: #fbeee6; border-color: #e7b597; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 30px 0 4px; }
+  .sub { color: var(--note); margin: 0 0 12px; }
+  .small { font-size: 13px; color: var(--note); }
+  .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 760px) { .panels { grid-template-columns: 1fr; } }
+  .panel { background: var(--card); border: 1.5px solid var(--grid); border-radius: 8px; padding: 12px 12px 6px; position: relative; }
+  .panel h3 { margin: 0; font-size: 16px; }
+  .panel svg { width: 100%; height: auto; display: block; }
+  .panel text { font-family: Helvetica, Arial, sans-serif; }
+  .tip { position: absolute; pointer-events: none; background: var(--ink); color: #fff; font-size: 13px; padding: 6px 9px; border-radius: 5px;
+    max-width: 260px; opacity: 0; transition: opacity .1s; z-index: 3; }
+  details { margin-top: 8px; }
+  summary { cursor: pointer; color: var(--note); font-size: 13px; }
+  table { border-collapse: collapse; font-size: 14px; margin-top: 6px; width: 100%; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
+  th { color: var(--note); font-weight: normal; font-size: 13px; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .kits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  @media (max-width: 860px) { .kits { grid-template-columns: repeat(2, 1fr); } }
+  .kit { background: var(--card); border: 1.5px solid var(--grid); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }
+  .kit img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #fff; border-bottom: 1px solid var(--grid); display: block; }
+  .kit .b { padding: 8px 10px 10px; }
+  .kit .t { font-weight: bold; font-size: 14.5px; line-height: 1.25; }
+  .kit .x { font-size: 13px; color: var(--note); margin-top: 4px; }
+  .kit .meta { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin-top: 6px; font-size: 13px; }
+  .kit .score { font-weight: bold; font-variant-numeric: tabular-nums; }
+  .chip { display: inline-block; font-size: 12px; padding: 1px 7px; border-radius: 10px; background: var(--paper); border: 1px solid var(--grid); color: var(--note); white-space: nowrap; }
+  .rank { font-size: 12px; color: var(--note); }
+  .least .kit img { opacity: .6; }
+  .meter { display: flex; align-items: center; gap: 8px; }
+  .meter .bar { height: 10px; border-radius: 0 3px 3px 0; background: var(--ink); min-width: 1px; }
+  .meter .track { flex: 1; max-width: 220px; background: #e4ebe9; border-radius: 0 3px 3px 0; }
+  .fav { display: flex; align-items: center; gap: 8px; }
+  .fav img { width: 44px; height: 33px; object-fit: contain; background: #fff; border: 1px solid var(--grid); border-radius: 3px; }
+  .rate { font-variant-numeric: tabular-nums; }
+  .rate.hi { font-weight: bold; }
+  .foot { margin-top: 26px; font-size: 13px; color: var(--note); }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap" id="app" aria-live="polite">Loading the results…</div>
+<script>
+'use strict';
+const BANDS = ['early', 'middle', 'late', 'after'];
+const BAND = { early: 'Early families', middle: 'Middle families', late: 'Late families', after: 'Found after the stop' };
+const BAND_SHORT = { early: ['Early', 'families'], middle: ['Middle', 'families'], late: ['Late', 'families'], after: ['Found after', 'the stop'] };
+const PICS = '../quiz/decks/';
+const app = document.getElementById('app');
+const EMBED = window.parent !== window;
+if (EMBED) document.body.classList.add('embedded');
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pv = p => p < .001 ? 'p < 0.001' : `p = ${p.toFixed(3)}`;
+const pct = (x, d = 0) => x == null || isNaN(x) ? '–' : (100 * x).toFixed(d) + '%';
+
+// one panel: a bar per band (share of that band's dealt cards picked), 95% whiskers, the 25% chance line
+function panel(R, which, title, sub, col) {
+  const W = 480, H = 300, L = 44, Rr = 10, T = 16, B = 46, ymax = Math.max(.5, ...R.bands.map(b => b[which]?.ci?.[1] ?? 0)) > .5 ? .6 : .5;
+  const pw = W - L - Rr, Y = v => T + (H - T - B) * (1 - v / ymax), base = Y(0), bw = 64, gap = (pw - 4 * bw) / 4;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}: share of each band's cards picked">`;
+  for (let t = 0; t <= ymax + 1e-9; t += .1) s += `<path d="M${L} ${Y(t)}H${W - Rr}" stroke="#c8d4d4"/><text x="${L - 6}" y="${Y(t) + 4}" font-size="12" text-anchor="end" fill="#53686e">${Math.round(t * 100)}%</text>`;
+  R.bands.forEach((b, k) => {
+    const d = b[which], cx = L + gap / 2 + k * (bw + gap) + bw / 2;
+    BAND_SHORT[b.band].forEach((line, j) => s += `<text x="${cx}" y="${base + 18 + 15 * j}" font-size="12.5" text-anchor="middle" fill="#53686e">${line}</text>`);
+    if (!d || !d.shown) return;
+    const y = Y(d.rate), tip = `${BAND[b.band]}: ${d.picked} of ${d.shown} dealt cards picked (${pct(d.rate)}); 95% interval ${pct(d.ci[0])} to ${pct(d.ci[1])}`;
+    s += `<path d="M${cx - bw / 2} ${base}V${y + 4}q0 -4 4 -4H${cx + bw / 2 - 4}q4 0 4 4V${base}Z" fill="${col}"/>`;
+    if (d.ci[0] != null) s += `<path d="M${cx} ${Y(d.ci[1])}V${Y(d.ci[0])}M${cx - 6} ${Y(d.ci[1])}h12M${cx - 6} ${Y(d.ci[0])}h12" stroke="#53686e" stroke-width="1.5" fill="none"/>`;
+    s += `<text x="${cx}" y="${Y(d.ci[1] ?? d.rate) - 7}" font-size="13" font-weight="bold" text-anchor="middle" fill="#182f36">${pct(d.rate)}</text>`;
+    // the hit target: the whole column, wider and taller than the bar
+    s += `<rect x="${cx - bw / 2 - gap / 2}" y="${T}" width="${bw + gap}" height="${base - T}" fill="transparent" data-tip="${esc(tip)}"/>`;
+  });
+  s += `<path d="M${L} ${Y(.25)}H${W - Rr}" stroke="#182f36" stroke-width="1.5" stroke-dasharray="5 4"/></svg>`;
+  return `<div class="panel"><h3>${esc(title)}</h3><div class="small">${esc(sub)}</div>${s}<div class="tip"></div></div>`;
+}
+
+function kits(list, cls) {
+  if (!list.length) return '<p class="small">None yet.</p>';
+  return `<div class="kits ${cls}">${list.map((c, k) => `<div class="kit"><img src="${PICS}${esc(c.pic)}" alt="" loading="lazy"><div class="b">
+      <div class="rank">#${k + 1}</div><div class="t">${esc(c.title)}</div><div class="x">${esc(c.text)}</div>
+      <div class="meta"><span class="score">${c.picked} of ${c.shown} times shown</span></div>
+      <div class="meta"><span class="chip">${esc(BAND[c.band])}</span><span class="small">${c.band === 'after' ? esc(c.source) : ''}</span></div></div></div>`).join('')}</div>`;
+}
+
+function meter(k, n) {
+  const x = n ? k / n : 0;
+  return `<div class="meter"><div class="track"><div class="bar" style="width:${(100 * x).toFixed(1)}%"></div></div><span class="rate">${k} of ${n} (${pct(x)})</span></div>`;
+}
+
+function groupTable(list, label) {
+  if (!list.length) return '<p class="small">Nobody answered yet.</p>';
+  const rows = list.map(g => {
+    const hi = Math.max(...BANDS.map(b => g.rates[b] ?? 0));
+    const f = g.favourite;
+    return `<tr><td>${esc(g.name)}</td><td class="num">${g.n}</td>${BANDS.map(b => `<td class="num rate ${g.rates[b] === hi ? 'hi' : ''}">${pct(g.rates[b])}</td>`).join('')}
+      <td>${f ? `<span class="fav"><img src="${PICS}${esc(f.pic)}" alt="">${esc(f.title)} (${f.picked})</span>` : ''}</td></tr>`;
+  }).join('');
+  return `<table><thead><tr><th>${esc(label)}</th><th class="num">readers</th>${BANDS.map(b => `<th class="num">${BAND_SHORT[b].join(' ')}</th>`).join('')}<th>their favourite</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="small">Share of each band's cards that went into a top three, within each group; random picking gives 25%. The highest in each row is bold.</div>`;
+}
+
+function render(R) {
+  const n = R.readers, O = R.optional;
+  const srcName = { '': 'unknown (direct link)', hn: 'Hacker News', 'news.ycombinator.com': 'Hacker News', 'smus.com': 'the blog post', reddit: 'Reddit' };
+  const table = (which) => `<table><thead><tr><th>Band</th><th class="num">picked</th><th class="num">shown</th><th class="num">rate</th><th class="num">95% interval</th></tr></thead><tbody>${
+    R.bands.filter(b => b[which]).map(b => `<tr><td>${BAND[b.band]}</td><td class="num">${b[which].picked}</td><td class="num">${b[which].shown}</td><td class="num">${pct(b[which].rate, 1)}</td><td class="num">${pct(b[which].ci[0])} to ${pct(b[which].ci[1])}</td></tr>`).join('')}</tbody></table>`;
+  app.innerHTML = `
+    ${R.mock ? '<div class="mock">MOCK: these numbers come from synthetic votes, for trying out the layout. Nobody voted this way.</div>' : ''}
+    ${R.test ? '<div class="mock">TEST VOTES ONLY: checking the pipeline, not results.</div>' : ''}
+    ${!R.mock && n < 50 ? `<div class="mock early">Early days: ${n} reader${n === 1 ? '' : 's'} so far. The plan waits for 50 before reading anything into these numbers.</div>` : ''}
+    <h1>What readers picked</h1>
+    <p class="sub">${n} reader${n === 1 ? '' : 's'}${R.firstDealOnly ? ', first deal each' : ''}. Each deal showed twelve ideas for “${esc(R.brief)}”, three from each band.</p>
+
+    <div class="panels">
+      ${panel(R, 'top', 'Most wanted', 'Share of each band’s cards picked in a top three', '#182f36')}
+      ${R.bottomReaders ? panel(R, 'bottom', 'Least wanted', `Picked in a bottom three (${R.bottomReaders} readers did this step)`, '#8aa0a5') : ''}
+    </div>
+    <div class="small" style="margin-top:6px">Dashed line: random picking (25%). Whiskers: 95% intervals from resampling readers.</div>
+    <details><summary>Show the numbers as a table</summary>${table('top')}${R.bottomReaders ? table('bottom') : ''}</details>
+
+    <h2>Most wanted drum kits</h2>
+    <p class="sub">Picked into a top three most often. Every card was shown a different number of times, so compare “of” counts too.</p>
+    ${kits(R.mostWanted.slice(0, 8), 'most')}
+
+    <h2>Least wanted</h2>
+    ${kits(R.leastWanted.slice(0, 4), 'least')}
+
+    <h2>Who answered what</h2>
+    <p class="sub">Only the top three was required; everything else was optional.</p>
+    <table><tbody>
+      <tr><td>Picked a bottom three</td><td>${meter(O.bottom, n)}</td></tr>
+      <tr><td>Skipped the bottom three</td><td>${meter(O.skipped, n)}</td></tr>
+      <tr><td>Left before that step</td><td>${meter(n - O.bottom - O.skipped, n)}</td></tr>
+      <tr><td>Said what mattered most</td><td>${meter(O.mattered, n)}</td></tr>
+      <tr><td>Said whether they play drums</td><td>${meter(O.drums, n)}</td></tr>
+    </tbody></table>
+
+    <h2>Drummers and everyone else</h2>
+    ${groupTable(R.drums, 'Do you play drums?')}
+
+    <h2>What mattered most</h2>
+    ${groupTable(R.mattered, 'Their top three, because…')}
+
+    <h2>Where readers came from</h2>
+    <table><tbody>${R.sources.map(([k, v]) => `<tr><td>${esc(srcName[k] || k)}</td><td>${meter(v, n)}</td></tr>`).join('')}</tbody></table>
+
+    <div class="foot">
+      ${R.permutation.spreadP != null ? `Do the bands differ more than chance would make them? Permutation test (shuffling band labels within each deal): ${pv(R.permutation.spreadP)}. Middle families against the mean of early and late: ${R.permutation.middleGap >= 0 ? '+' : ''}${pct(R.permutation.middleGap, 1)}, ${pv(R.permutation.middleGapP)}.` : ''}
+      Updated ${esc(R.generated)}. From the <a href="../quiz/" target="_top">quiz</a>; the ideas and families are in the <a href="../viewer/" target="_top">replay viewer</a>.
+    </div>`;
+  // hover: a tooltip per bar column
+  app.querySelectorAll('.panel').forEach(p => {
+    const tip = p.querySelector('.tip');
+    p.querySelectorAll('[data-tip]').forEach(r => {
+      r.addEventListener('pointerenter', () => { tip.textContent = r.dataset.tip; tip.style.opacity = 1; });
+      r.addEventListener('pointermove', e => { const b = p.getBoundingClientRect(); tip.style.left = Math.min(e.clientX - b.left + 12, b.width - 270) + 'px'; tip.style.top = (e.clientY - b.top + 12) + 'px'; });
+      r.addEventListener('pointerleave', () => tip.style.opacity = 0);
+    });
+  });
+  height();
+}
+
+function height() { if (EMBED) requestAnimationFrame(() => window.parent.postMessage({ type: 'results-height', h: document.documentElement.scrollHeight }, '*')); }
+window.addEventListener('resize', height);
+window.addEventListener('load', height);
+
+fetch('data.json', { cache: 'no-cache' }).then(r => r.json()).then(render)
+  .catch(e => { app.textContent = `Couldn't load the results (${e.message || e}). Open this page over http, not as a file.`; });
+</script>
+</body>
+</html>
